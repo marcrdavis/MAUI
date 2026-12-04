@@ -1,7 +1,7 @@
 {
   "ManifestVersion": 1,
-  "Description": "Correct Task browse folder classification across supported Hosts and editors.",
-  "TargetVersion": "0.18.584-RC3",
+  "Description": "Reset modal vertical scroll positions consistently on opening across MAUI.",
+  "TargetVersion": "0.18.587-RC3",
   "MinimumSupportedVersion": "0.16.77-integration",
   "RequiredSchemaVersion": 2,
   "RequiredConfigurationVersion": 1,
@@ -1117,3 +1117,4 @@
   ],
   "ConfigurationMigrations": []
 }
+

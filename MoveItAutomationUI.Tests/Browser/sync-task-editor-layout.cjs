@@ -306,6 +306,49 @@ async function check(name) {
         assert.deepEqual(await evaluate(`[document.querySelector(${JSON.stringify(pathField)}).value,document.querySelector(${JSON.stringify(nameField)}).value,document.querySelector('[data-host-browser]').open]`),[result.currentPath,'report.csv',false],name+'/'+key+' real files still select a filename');checks++;
     }
     await evaluate(`window.nativeBrowseResult=null`);
+    if(process.env.MAUI_TASK_EDITOR_SCHEDULES_ONLY!=='1') {
+        // Every caller uses this shared listing. Exercise actual scrolling with long
+        // replacement lists, including close/reopen and a response from an old session.
+        await evaluate(`window.scrollBrowseData=path=>({currentPath:path,parentPath:path==='/root'?'/':'/root',hasParent:true,canSelectCurrent:true,items:Array.from({length:160},(_,index)=>({name:(path==='/root'?'Folder':'File')+String(index).padStart(3,'0'),path:path+'/'+(path==='/root'?'Folder':'File')+String(index).padStart(3,'0'),isFolder:path==='/root',size:index,lastModified:'2026-12-03'}))});window.openScrollBrowse=(path='/root')=>MauiHostBrowser.open({path,hostName:'Scroll test',load:async value=>value==='/pending'?new Promise(resolve=>{window.releaseStaleBrowse=()=>resolve(scrollBrowseData(value));}):scrollBrowseData(value)});`);
+        async function waitScrollBrowse(path) {
+            for(let attempt=0;attempt<100&&!await evaluate(`document.querySelector('[data-host-browser-location]').value===${JSON.stringify(path)}&&document.querySelector('[data-host-browser-loading]').hidden&&document.querySelector('[data-host-browser-rows]').children.length===160`);attempt++)await pause(20);
+            assert.equal(await evaluate(`document.querySelector('[data-host-browser-location]').value===${JSON.stringify(path)}&&document.querySelector('[data-host-browser-rows]').children.length===160`),true,'Long browse listing loaded: '+path);checks++;
+        }
+        async function scrollBrowseToBottom() {
+            await evaluate(`(()=>{const rows=document.querySelector('[data-host-browser-rows]');rows.scrollTop=rows.scrollHeight;})()`);
+            assert.equal(await evaluate(`document.querySelector('[data-host-browser-rows]').scrollTop>0`),true,'The test listing actually scrolls');checks++;
+        }
+        async function checkBrowseTop(reason) {
+            assert.equal(await evaluate(`document.querySelector('[data-host-browser-rows]').scrollTop`),0,reason);checks++;
+        }
+        for(const width of [1920,600])for(const theme of ['light','dark']) {
+            await command('Emulation.setDeviceMetricsOverride',{width,height:1000,deviceScaleFactor:1,mobile:false});
+            await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)};openScrollBrowse()`);
+            await waitScrollBrowse('/root');await checkBrowseTop('Fresh browse starts at the top');
+            await scrollBrowseToBottom();
+            await evaluate(`document.querySelector('[data-host-browser-rows] .folder:last-child').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`);
+            await waitScrollBrowse('/root/Folder159');await checkBrowseTop('Subfolder starts at the top');
+            await scrollBrowseToBottom();await evaluate(`document.querySelector('[data-host-browser-parent]').click()`);
+            await waitScrollBrowse('/root');await checkBrowseTop('Parent folder starts at the top');
+            await scrollBrowseToBottom();await evaluate(`document.querySelector('[data-host-browser-refresh]').click()`);
+            await waitScrollBrowse('/root');await checkBrowseTop('Refreshed listing starts at the top');
+            await scrollBrowseToBottom();
+            await evaluate(`document.querySelector('[data-folder-browser-sort="name"]').click()`);
+            assert.equal(await evaluate(`document.querySelector('[data-host-browser-rows]').scrollTop>0`),true,'Sorting retains its existing scroll behavior');checks++;
+            await evaluate(`document.querySelector('[data-host-browser-cancel]').click();openScrollBrowse()`);
+            await waitScrollBrowse('/root');await checkBrowseTop('Reopened browse starts at the top');
+            await scrollBrowseToBottom();
+            await evaluate(`(()=>{const location=document.querySelector('[data-host-browser-location]');location.value='/typed';location.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));})()`);
+            await waitScrollBrowse('/typed');await checkBrowseTop('Typed location starts at the top');
+            await evaluate(`document.querySelector('[data-host-browser-cancel]').click()`);
+        }
+        await evaluate(`openScrollBrowse('/pending');document.querySelector('[data-host-browser-cancel]').click();openScrollBrowse()`);
+        await waitScrollBrowse('/root');await scrollBrowseToBottom();
+        await evaluate(`releaseStaleBrowse()`);await pause(30);
+        assert.equal(await evaluate(`document.querySelector('[data-host-browser-rows]').scrollTop>0&&document.querySelector('[data-host-browser-location]').value==='/root'`),true,'An obsolete response cannot move the new browser session');checks++;
+        await evaluate(`document.querySelector('[data-host-browser-cancel]').click();document.documentElement.dataset.theme='light'`);
+        await command('Emulation.setDeviceMetricsOverride',{width:1920,height:1000,deviceScaleFactor:1,mobile:false});
+    }
     if(process.env.MAUI_TASK_EDITOR_BROWSE_ONLY==='1') {
         assert.deepEqual(await evaluate('window.layoutErrors'),[]);
         console.log('Task browse directory checks: '+JSON.stringify({result:'PASS',checks,profiles:Object.keys(browseFixtures).length,editors:['Traditional','Advanced','Synchronization']}));return;
@@ -1940,6 +1983,40 @@ async function check(name) {
     const secured=await evaluate("saveCalls.at(-1).payload.steps.find(step=>step.kind==='Process').patch.Parameters.any[0]");
     assert.equal(secured.preserve,true);assert.equal(secured.secure,1);assert.equal(secured.value,undefined);checks+=7;
 
+    // Free-form parameter dialogs retain final and original names across all Task editors.
+    // Native parameter serialization is exercised separately by TaskEditorParameterPersistenceTests.
+    for (const editorType of ['Traditional','Advanced','Sync']) {
+        const parameterModel=structuredClone(editorType==='Advanced'?fixtures.NewAdvanced:editorType==='Sync'?fixtures['Sync-Share']:guideModel);
+        parameterModel.preferences={autoSave:false};parameterModel.scriptOptions=guideModel.scriptOptions;
+        parameterModel.task.parameters=[{name:'First',value:'one',secure:false},{name:'Second',value:'two',secure:false},{name:'Shared',value:'task value',secure:false}];
+        if(editorType==='Traditional') {
+            parameterModel.task.steps[0].process.scriptId='42';parameterModel.task.steps[0].process.scriptName='Custom';
+            parameterModel.task.steps[0].process.scriptType='Custom Script';parameterModel.task.steps[0].process.parameters=[];
+        }
+        await evaluate(`loadFixture(${JSON.stringify(parameterModel)})`);await pause(100);
+        if(editorType==='Advanced') {await evaluate(`insertStep('Process');change('[data-process-field="scriptId"]','42')`);await pause(100);}
+        await evaluate(`document.querySelector('[data-traditional-task-editor-task-parameters]').click()`);
+        for(const [from,to] of [['First','Temporary'],['Second','First'],['Temporary','Second']]) {
+            await evaluate(`document.querySelector('[data-traditional-task-editor-parameter-edit="${from}"]').click();change('[data-traditional-task-editor-new-parameter-name]',${JSON.stringify(to)});document.querySelector('[data-traditional-task-editor-task-parameter-save]').click()`);
+        }
+        await evaluate(`document.querySelector('[data-traditional-task-editor-parameters-close]').click()`);
+        if(editorType!=='Sync') {
+            await evaluate(`document.querySelector('[data-traditional-task-editor-process-tab="parameters"]').click();document.querySelector('[data-traditional-task-editor-process-add-parameter]').click();change('[data-traditional-task-editor-process-parameter-name]','Shared');change('[data-traditional-task-editor-process-parameter-value]','process value');document.querySelector('[data-traditional-task-editor-process-parameter-save]').click()`);
+            assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-process-parameter-dialog]').open`),false,editorType+' accepts a Process override with the same Task parameter name');checks++;
+            await evaluate(`document.querySelector('[data-traditional-task-editor-process-add-parameter]').click();change('[data-traditional-task-editor-process-parameter-name]','_Blank');change('[data-traditional-task-editor-process-parameter-value]','');document.querySelector('[data-traditional-task-editor-process-parameter-save]').click();document.querySelector('[data-traditional-task-editor-process-add-parameter]').click();change('[data-traditional-task-editor-process-parameter-name]','shared');document.querySelector('[data-traditional-task-editor-process-parameter-save]').click()`);
+            assert.match(await evaluate(`document.querySelector('[data-traditional-task-editor-process-parameter-error]').textContent`),/already exists/,editorType+' rejects a duplicate within the Process scope');checks++;
+            await evaluate(`document.querySelector('[data-traditional-task-editor-process-parameter-cancel]').click()`);
+        }
+        await evaluate(`document.querySelector('[data-traditional-task-editor-save]').click()`);await pause(150);
+        const savedParameters=await evaluate('saveCalls.at(-1).payload.parameters.Parameter');
+        assert.deepEqual(savedParameters.map(p=>[p.name,p.originalName,p.value]),[['First','Second','two'],['Second','First','one'],['Shared','Shared','task value']],editorType+' retains both renamed rows and Task scope');checks++;
+        if(editorType!=='Sync') {
+            const processParameters=await evaluate(`saveCalls.at(-1).payload.steps.find(s=>s.kind==='Process').patch.Parameters.any`);
+            assert.deepEqual(processParameters.map(p=>[p.name,p.value,p.secure]),[['Shared','process value',0],['_Blank','',0]],editorType+' sends explicit Process names, values and flags');checks++;
+        }
+        assert.deepEqual(await evaluate('layoutErrors'),[]);checks++;
+    }
+
     // Read-only Global fallback guidance never inserts local values or exposes secure values.
     const globalValue='<img src=x onerror=window.globalInjected=true> Global key';
     await evaluate('window.scriptGlobalReplies={required_input:{success:true,present:true,parameter:{name:"Required_Input",value:'+JSON.stringify(globalValue)+',secure:false}}};loadFixture('+JSON.stringify(guideModel)+')');await pause(150);
@@ -2052,3 +2129,4 @@ async function check(name) {
     socket?.close(); server?.close(); browser?.kill();
     if(browser && process.platform==='win32') spawnSync('taskkill',['/pid',String(browser.pid),'/T','/F'],{stdio:'ignore'});
 });
+

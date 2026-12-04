@@ -1,6 +1,6 @@
 # Deploy MAUI Local Groups Service
 
-**MAUI documentation version:** `0.18.584-RC3` · Build `20261125`. Service versioning is separate from the MAUI application version.
+**MAUI documentation version:** `0.18.587-RC3` · Build `20261203`. Service versioning is separate from the MAUI application version.
 
 This optional service supports **MOVEit User Management**. It is separate from the browser integration under `IntegrationAssets/MOVEitWebAdmin`, which is not required when using the MAUI Editors exclusively. For the MAUI application itself, start with the [Visual Studio Quick Start](../../README.md#quick-start-with-visual-studio); for optional native-editor integration and its required reinstallation after MOVEit Automation upgrades overwrite Tomcat, see [Integration setup and maintenance](../../INSTALLATION.md#install-the-moveit-integration-assets).
 
@@ -85,3 +85,4 @@ To use the GUI for either Root import, run `certlm.msc` on the receiving host, o
 * For a live diagnostic, stop the service first and run `.\MauiLocalGroups.Service.exe --console` elevated. This uses your interactive account. Restart the installed service to verify LocalSystem access.
 * For an upgrade in the same folder, stop the service, replace the EXE and EXE config with the new build, retain your `agentsettings.json` and restart. If a change has an uncertain result, reload groups in MAUI and inspect the current state before another write.
 * To uninstall, stop the service, then run `Uninstall.ps1` elevated. It deregisters `MauiLocalGroups` from SCM. Deployment files, certificates, logs and Windows groups remain available.
+

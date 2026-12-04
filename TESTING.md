@@ -1,8 +1,8 @@
 # MAUI Testing Guide
 
-- **Version:** `0.18.584-RC3`
+- **Version:** `0.18.587-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261125`
+- **Build:** `20261203`
 - **Database schema / configuration version:** `2` / `1`
 
 > **Release Candidate 3 — not the final release.** Bugs and regressions may remain. Passing CI validates the covered contracts and fixtures; it does not certify the candidate as bug-free or replace testing against your MOVEit environment.
@@ -15,7 +15,9 @@ The development regression suite runs outside IIS. Automated tests use fixtures,
 
 ### Current validation
 
-**0.18.584-RC3 validation:** Local compilation passed with zero warnings or errors and all **2,988 xUnit tests** passed, including 43 new browse regressions. The focused browse suite passed **350 checks** using service-produced DTOs across 58 supported editor/Host/role combinations, including both Sync folders, folder double-click/navigation, unchanged file fields for folder selection, real file selection, Undo and light/dark SFTP layouts. Use the current commit's Windows workflow for complete Debug/Release, package and editor validation.
+**0.18.587-RC3 validation:** The Windows workflow checks Debug/Release builds, the full xUnit suite, package isolation and rendered editor workflows. Run `node MoveItAutomationUI.Tests/Browser/modal-scroll-browser.cjs` on Edge/Chromium. It reproduces native inner-scroll retention before loading the production shared modal script, then verifies root and nested scroll surfaces, first display of hidden/async bodies, tab revisits, visible-row refresh/validation, nested/dynamic dialogs, non-modal show, rapid reopen, canceled openings, text/selection/focus preservation and light/dark desktop/mobile layouts. Existing Browse, checkout and editor suites remain in the gate. Fixtures do not contact a live MOVEit server.
+
+**Modal scroll acceptance:** Open a long modal (Configuration, Task/Host Editor, Information, Report or Import), scroll its body and any internal list, close it and reopen it: vertical positions should start at the top. Visit a previously used hidden tab or wait for a loading body to appear; its first display in that opening should also start at the top. Scroll, refresh, validate and revisit tabs without closing: the active opening should retain user scroll. Opening a child modal must not move its parent or the page behind it. Confirm the existing Browse list also resets after folder navigation.
 
 **Previous application baseline (0.18.583-RC3):** [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/45475169092) passed for commit `11e7471bb281aabc6a7c19ae3247c8f33d8c50f4`. Debug and Release each passed **2,945 xUnit tests**; package and browser checks passed, including **3,765 Task Editor checks**. This is historical validation, not the current release's workflow result.
 
@@ -1072,3 +1074,4 @@ Progress references: [Task Schedule](https://docs.progress.com/bundle/moveit-aut
 Run the xUnit suite with `MAUI_SYNC_EDITOR_FIXTURE_PATH` set to the existing editor fixture path. The browse tests also write `TaskBrowseFixtures.json` beside it. The normal rendered Task Editor suite consumes these service-produced results; use `MAUI_TASK_EDITOR_BROWSE_ONLY=1` for the focused browse run, or `MAUI_TASK_BROWSE_FIXTURE_PATH` to select its fixture file explicitly.
 
 Verify both Source and Destination browsing in Traditional/Advanced editors and both Sync folders for every supported Host. Native Files.File entries with IsDir set must render as folders, double-click must navigate without changing the filename, choosing the current folder must update only the path, and Undo must restore it. Real files must still select their filename. Cover local drive/UNC paths, FTP and FTPS, SFTP, MOVEit Transfer and cloud folder listings; retain root bucket/container/library selectors and unsupported-Host restrictions. Validate numeric/Boolean/string flags, absent flags with separate directory/file collections, scalar/single/array entries, explicit native paths, folder size suppression and dot-name handling. Confirm native browse requests still include files and acquired checkouts release normally.
+

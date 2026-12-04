@@ -1,8 +1,8 @@
 # MAUI Security Policy and Engineering Notes
 
-- **Version:** `0.18.584-RC3`
+- **Version:** `0.18.587-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261125`
+- **Build:** `20261203`
 
 > **Release Candidate 3 — not the final release.** This pre-release may contain defects, including security defects. The controls described here document implemented behavior, not a guarantee of security or production readiness.
 
@@ -212,3 +212,4 @@ The public route is `/api/reports/{reportGuid}/csv`. Shared GUIDs are looked up 
 Creating an API-enabled Report prepares a protected draft bound to the current MAUI/MOVEit account and environment. Preparation requires an authenticated session and antiforgery token, writes no report or share, and leaves the public URL inactive. Save commits the report definition and sharing state in one database transaction; a saved draft cannot be reused for a second existing report. Existing-report drafts retain their report/revision binding. Email delivery and API enablement remain independent, including Delivery None. Export/import carries the None delivery definition but excludes API links; imported reports remain disabled for review.
 
 MAUI application logs redact shared CSV paths. IIS and upstream request logging need their own URI-redaction settings. Preserve Data Protection keys and the metadata database together. Recovery can restore active link state.
+

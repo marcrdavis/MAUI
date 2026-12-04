@@ -1,8 +1,8 @@
 # MAUI — MOVEit Automation User Interface
 
-- **Version:** `0.18.584-RC3`
+- **Version:** `0.18.587-RC3`
 - **Release:** Release Candidate 3 (RC3) — **not the final release**
-- **Build:** `20261125`
+- **Build:** `20261203`
 - **Target framework:** .NET 8
 - **Database schema / configuration version:** `2` / `1`
 
@@ -318,4 +318,5 @@ Progress, MOVEit, and related Progress product names and marks are trademarks or
 ### Documentation maintenance
 
 Maintain only `README.md`, `CHANGELOG.md`, `INSTALLATION.md`, `SECURITY.md`, `TESTING.md`, `UPGRADE.md` and the existing `LICENSE`. Incorporate implementation and validation notes into these documents. **Do not create a new `.md` file without Marc's approval.** Keep current RC3 guidance separate from historical release notes and distinguish automated checks from live IIS/MOVEit acceptance.
+
 

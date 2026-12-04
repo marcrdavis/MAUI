@@ -168,7 +168,7 @@ async function check(expression,expected,label){assert.deepEqual(await evaluate(
  await open('S-1-5-21-100-200-300-1001');
  await check(field('description')+'.value','Finance <operators>','literal description');await check(field('delete')+'.disabled',true,'assigned local group deletion disabled');
  await check(`document.querySelectorAll('[data-lg-sid],[data-lg-description-cancel]').length`,0,'SID and Cancel Changes removed');
- await check(`getComputedStyle(${field('description-save')}.parentElement).justifyContent`,'flex-end','Save Description aligned right');
+ await check(`['flex-end','flow-end'].includes(getComputedStyle(${field('description-save')}.parentElement).justifyContent)`,true,'Save Description aligned right');
  await evaluate(`inventory.find(r=>r.group.sid===localSid).resourceGroups=[]`);await click('load');await loaded();await open('S-1-5-21-100-200-300-1001');
  await check(field('delete')+'.disabled',true,'members alone disable deletion');
  await check(field('delete')+'.title','Remove all members before deleting this group.','member deletion restriction explained');
@@ -179,7 +179,7 @@ async function check(expression,expected,label){assert.deepEqual(await evaluate(
  await evaluate(`${field('description')}.value='Updated <description>'`);await click('description-save');await updated('description saved');
  await check(`requests.find(r=>r.request?.operation==='describe').request.expectedVersion`,'A'.repeat(64),'mutation uses snapshot version');
  await check(field('description')+'.value','Updated <description>','followup read reflects description');
- await check(`getComputedStyle(${field('add-open')}.parentElement).justifyContent`,'flex-end','Add aligned right');
+ await check(`['flex-end','flow-end'].includes(getComputedStyle(${field('add-open')}.parentElement).justifyContent)`,true,'Add aligned right');
  await check(field('add-open')+`.parentElement.previousElementSibling.contains(${field('members')})`,true,'Add directly below Members');
  await openAdd();
  await check(field('add-dialog')+`.matches(':modal')`,true,'member picker opens as a modal');
@@ -405,4 +405,5 @@ async function check(expression,expected,label){assert.deepEqual(await evaluate(
  for(const task of pending.values()){clearTimeout(task.timer);task.reject(new Error('Browser closed'));}
  try{fs.rmSync(profile,{recursive:true,force:true});}catch{}
 });
+
 

@@ -1646,7 +1646,7 @@ internal static class TraditionalTaskDefinitionEditorOperations
                     throw new InvalidOperationException("A Run Task Next Action cannot run the current task.");
                 action["TaskID"] = runTaskId;
                 if (GetNode(item, "parameters") is not null)
-                    action["Parameters"] = MergeParameters(GetNode(action, "Parameters"), GetNode(item, "parameters"), useNativeTaskPutShape: true);
+                    action["Parameters"] = MergeParameters(GetNode(action, "Parameters"), GetNode(item, "parameters"));
             }
             output.Add(action);
         }
@@ -1654,7 +1654,7 @@ internal static class TraditionalTaskDefinitionEditorOperations
         task[ExistingPropertyName(task, "NextActions")] = PreserveNamedCollectionShape(existingNode, "NextAction", output);
     }
 
-    internal static JsonNode MergeParameters(JsonNode? existingNode, JsonNode? requestedNode, bool useNativeTaskPutShape = false)
+    internal static JsonNode MergeParameters(JsonNode? existingNode, JsonNode? requestedNode)
     {
         var existingItems = ParseParameterObjects(existingNode);
         var requestedItems = ParseParameterObjects(requestedNode);
@@ -1663,15 +1663,12 @@ internal static class TraditionalTaskDefinitionEditorOperations
         if (requestedItems.Count == 0 && !replace)
             return existingNode?.DeepClone() ?? new JsonObject();
 
-        // Top-level Task Parameters use the native Web Admin PUT shape captured from MOVEit 2025.1.
-        // Run Task Next Action parameters use the same native Parameter[] shape evidenced by the captured
-        // MOVEit export. Process parameter collections retain their existing server-returned shape until
-        // an equivalent native Process payload is captured.
+        // All editor-owned parameter collections use the native write shape. REST GET
+        // projections (any/name/secure or keyed objects) are read formats, not PUT templates.
+        // Process writes must agree with BuildProcessBody as well as Task/Run Task writes.
         var result = replace
             ? new List<JsonObject>()
-            : existingItems.Select(item => useNativeTaskPutShape
-                ? CanonicalizeParameterForPut(item, ParameterName(item))
-                : (JsonObject)item.DeepClone()).ToList();
+            : existingItems.Select(item => CanonicalizeParameterForPut(item, ParameterName(item))).ToList();
 
         foreach (var requested in requestedItems)
         {
@@ -1687,13 +1684,9 @@ internal static class TraditionalTaskDefinitionEditorOperations
             {
                 if (existing is null)
                     throw new InvalidOperationException($"Secure parameter {originalName} could not be preserved because it no longer exists in the current MOVEit definition.");
-                replacement = useNativeTaskPutShape
-                    ? CanonicalizeParameterForPut(existing, name)
-                    : (JsonObject)existing.DeepClone();
-                if (!useNativeTaskPutShape && !name.Equals(originalName, StringComparison.OrdinalIgnoreCase))
-                    SetParameterNameLikeServer(replacement, name, existingNode);
+                replacement = CanonicalizeParameterForPut(existing, name);
             }
-            else if (useNativeTaskPutShape)
+            else
             {
                 replacement = CanonicalizeParameterForPut(
                     existing ?? new JsonObject(),
@@ -1702,27 +1695,11 @@ internal static class TraditionalTaskDefinitionEditorOperations
                     valueOverride: GetString(requested, "value"),
                     overrideValue: true);
             }
-            else
-            {
-                replacement = existing is null ? new JsonObject() : (JsonObject)existing.DeepClone();
-                SetParameterNameLikeServer(replacement, name, existingNode);
-                replacement[ExistingPropertyName(replacement, "value")] = GetString(requested, "value");
-                RemoveParameterMember(replacement, "DisplayValue");
-                RemoveParameterMember(replacement, "countedDisplayValue");
-                SetTaskPutFlag(replacement, "secure", GetBool(requested, "secure"));
-            }
-
-            var index = result.FindIndex(item => ParameterName(item).Equals(originalName, StringComparison.OrdinalIgnoreCase)
+            // A replacement list already has unique final names. Matching its earlier
+            // rows by originalName can discard a different row during a rename swap.
+            var index = replace ? -1 : result.FindIndex(item => ParameterName(item).Equals(originalName, StringComparison.OrdinalIgnoreCase)
                 || ParameterName(item).Equals(name, StringComparison.OrdinalIgnoreCase));
             if (index >= 0) result[index] = replacement; else result.Add(replacement);
-        }
-
-        if (!useNativeTaskPutShape)
-        {
-            // MOVEit 2025.1 requires numeric secure flags on Task PUT even when GET returns strings.
-            foreach (var parameter in result)
-                parameter[ExistingPropertyName(parameter, "secure")] = Flag(IsSecureParameter(parameter));
-            return BuildParameterContainerLikeServer(existingNode, result);
         }
 
         return BuildNativeTaskParameterContainer(result);
@@ -2320,19 +2297,6 @@ internal static class TraditionalTaskDefinitionEditorOperations
     internal static string ParameterName(JsonObject parameter)
         => FirstNonBlank(GetString(parameter, "Name"), GetString(parameter, "name")).Trim();
 
-    internal static void SetParameterNameLikeServer(JsonObject parameter, string name, JsonNode? existingContainer)
-    {
-        var isKeyedContainer = existingContainer is JsonObject obj
-            && GetNode(obj, "Parameter") is null
-            && GetNode(obj, "any") is null
-            && obj.Count > 0
-            && obj.All(pair => pair.Value is JsonObject);
-        if (isKeyedContainer && GetNode(parameter, "Name") is null && GetNode(parameter, "name") is null) return;
-
-        var fieldName = GetNode(parameter, "Name") is not null ? "Name" : "name";
-        parameter[ExistingPropertyName(parameter, fieldName)] = name;
-    }
-
     internal static JsonObject CanonicalizeParameterForPut(
         JsonObject source,
         string name,
@@ -2376,50 +2340,6 @@ internal static class TraditionalTaskDefinitionEditorOperations
         var array = new JsonArray();
         foreach (var item in items) array.Add(item.DeepClone());
         return new JsonObject { ["Parameter"] = array };
-    }
-
-    internal static JsonNode BuildParameterContainerLikeServer(JsonNode? existingNode, IReadOnlyList<JsonObject> items)
-    {
-        if (items.Count == 0) return new JsonObject();
-
-        var array = new JsonArray();
-        foreach (var item in items) array.Add(item.DeepClone());
-        if (existingNode is JsonArray) return array;
-
-        if (existingNode is JsonObject existingObject)
-        {
-            if (GetNode(existingObject, "Parameter") is not null)
-            {
-                var clone = (JsonObject)existingObject.DeepClone();
-                var propertyName = ExistingPropertyName(clone, "Parameter");
-                clone[propertyName] = PreserveListShape(GetNode(existingObject, "Parameter"), array, preferArrayWhenUnknown: true);
-                return clone;
-            }
-
-            if (GetNode(existingObject, "any") is not null)
-            {
-                var clone = (JsonObject)existingObject.DeepClone();
-                var propertyName = ExistingPropertyName(clone, "any");
-                clone[propertyName] = PreserveListShape(GetNode(existingObject, "any"), array, preferArrayWhenUnknown: true);
-                return clone;
-            }
-
-            if (existingObject.Count > 0 && existingObject.All(pair => pair.Value is JsonObject))
-            {
-                var keyed = new JsonObject();
-                foreach (var item in items)
-                {
-                    var name = ParameterName(item);
-                    if (name.Length == 0) continue;
-                    var clone = (JsonObject)item.DeepClone();
-                    RemoveParameterMember(clone, "Name");
-                    keyed[name] = clone;
-                }
-                return keyed;
-            }
-        }
-
-        return new JsonObject { ["any"] = array };
     }
 
     internal static JsonArray ToStringArray(JsonArray? source)
@@ -2502,4 +2422,5 @@ internal static class TraditionalTaskDefinitionEditorOperations
     internal static int Flag(bool value) => value ? 1 : 0;
     internal static string FirstNonBlank(params string[] values) => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? string.Empty;
 }
+
 

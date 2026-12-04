@@ -114,7 +114,7 @@ public sealed class TaskDefinitionPatchService : ITaskDefinitionPatchService
                         ApplySchedules(current, requestedSchedules);
                     }
                     if (requestedParameters is not null)
-                        current["Parameters"] = MergeParameters(GetNode(current, "Parameters"), requestedParameters, useNativeTaskPutShape: true);
+                        current["Parameters"] = MergeParameters(GetNode(current, "Parameters"), requestedParameters);
                     if (kind != MoveItTaskKind.Advanced) ApplyNextActions(current, requestedNextActions);
                     return current;
                 },
@@ -174,4 +174,5 @@ public sealed class TaskDefinitionPatchService : ITaskDefinitionPatchService
     }
 
 }
+
 

@@ -1,6 +1,6 @@
 # MAUI Installation Guide
 
-**0.18.584-RC3** · Build **20261125** · .NET 8 · Database schema **2** / configuration **1**
+**0.18.587-RC3** · Build **20261203** · .NET 8 · Database schema **2** / configuration **1**
 
 Test this release candidate against a non-production MOVEit environment before deploying it for operators. For the shortest local setup, start with the [Visual Studio Quick Start](README.md#quick-start-with-visual-studio).
 
@@ -326,3 +326,4 @@ Deploy the binaries, `appsettings.template.json` and `upgrade.json` from one mat
 | Sign-in or grid access fails | Verify the selected Automation server, MOVEit account and permissions. For **MOVEit Unreachable**, check DNS and HTTPS from the MAUI host, then use **Refresh Now** to confirm a live read. Review **Configuration > Logs** after signing in. |
 | Native editor launch fails | If MOVEit Automation was upgraded, [reinstall the optional integration](#reinstall-after-a-moveit-automation-upgrade) in the overwritten Tomcat folder. Check the exact MAUI origin and script reference on every applicable node, refresh the browser cache and launch again. These assets are not needed for exclusive MAUI Editor use. |
 | User Management agent cannot connect | See [Verify connectivity](#4-verify-connectivity) for IIS authentication, certificate and service log checks. |
+

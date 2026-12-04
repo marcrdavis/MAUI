@@ -1,8 +1,8 @@
 # MAUI Upgrade Guide
 
-- **Target release:** `0.18.584-RC3`
+- **Target release:** `0.18.587-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261125`
+- **Build:** `20261203`
 - **Database schema:** `2`
 - **Configuration version:** `1`
 
@@ -16,7 +16,7 @@ MAUI upgrades are driven by the cumulative `upgrade.json` manifest included with
 
 | Item | Current package |
 | --- | --- |
-| Application / build | `0.18.584-RC3` / `20261125` |
+| Application / build | `0.18.587-RC3` / `20261203` |
 | Minimum directly supported application version | `0.16.77-integration` |
 | Database schema / configuration version | `2` / `1` |
 | Manifest RestartRequired | `false`; startup-sensitive changes can still require restart. |
@@ -24,7 +24,7 @@ MAUI upgrades are driven by the cumulative `upgrade.json` manifest included with
 
 Live appsettings.json and Data remain installation-owned. Release templates/manifest/binaries must match. Application releases can advance without schema/configuration migrations; missing editable Settings definitions are added from the template when saved, preserving existing values.
 
-Version **0.18.584-RC3** corrects directory classification in Task browsing. Native directory flags are honored even when folders appear under Files.File, so double-click navigates and folder selection preserves the filename/file mask. Task and Host browsing share the flag interpretation; protocol-specific paths, browse requests, cloud root selection, authentication and checkout/release behavior remain compatible. The fix covers supported Hosts in Traditional, Advanced and Synchronization Task editors. Database schema **2** and configuration version **1** are unchanged; no migration is added.
+Version **0.18.587-RC3** resets modal vertical scroll positions when opening or reopening throughout MAUI, including hidden tabs and asynchronous editor bodies on their first display. User scrolling during an active opening and the prior Browse folder-navigation behavior are preserved. Database schema **2** and configuration version **1** are unchanged; no migration is added.
 
 ## Before upgrading
 
@@ -277,3 +277,4 @@ For a release that changes database or configuration shape:
 Database schema 2 adds persisted Reporting API shares through the cumulative 1-to-2 migration. Configuration version is 1. Add future database migrations when persistent storage changes require them. The upgrade framework intentionally allows application releases to advance independently from schema/configuration versions when persistent configuration/database shape does not change.
 
 RC3 feedback changes require no database/configuration migration. Toasts now stay in an open modal, including labelled page-origin notices, and signed-in messages feed the existing application log. Verify the normal log-retention policy and the five-row import preview after deployment; import batch/page limits are unchanged.
+

@@ -33,10 +33,11 @@ public static class ObjectEditVersion
         return "";
     }
 
-    // REST permission/schedule status and COS branch UI annotations are not saved
-    // configuration. Permission flags describe access, not Task configuration.
+    // Permission/status flags, clone provenance and the next-element allocator are
+    // server bookkeeping, not editable configuration. Saves merge into a fresh
+    // checked-out definition, so ignoring these here never writes stale counters.
     private static readonly HashSet<string> TaskReadOnlyFields = new(
-        ["xAddEditDelete", "xAlter", "xRun", "Renamed", "Scheduled"], StringComparer.OrdinalIgnoreCase);
+        ["xAddEditDelete", "xAlter", "xRun", "Renamed", "Scheduled", "NextEID", "ClonedFromTaskID"], StringComparer.OrdinalIgnoreCase);
 
     public static JsonObject Definition(JsonNode json, string xml)
     {
@@ -45,7 +46,7 @@ public static class ObjectEditVersion
         if (root.Name.LocalName == "Task")
         {
             configuration = TaskConfigurationJson(configuration);
-            root.Attributes().Where(attribute => TaskReadOnlyFields.Contains(attribute.Name.LocalName)).Remove();
+            NormalizeTaskRoot(root);
         }
         return new() { ["json"] = configuration, ["xml"] = Normalize(root).ToString(SaveOptions.DisableFormatting) };
     }
@@ -54,9 +55,38 @@ public static class ObjectEditVersion
     {
         var copy = json.DeepClone();
         if (copy is JsonObject task)
+        {
             foreach (var key in task.Select(pair => pair.Key).Where(TaskReadOnlyFields.Contains).ToArray()) task.Remove(key);
+            if (task["TT"] is null) task["TT"] = "Tr";
+            else if (task["TT"] is JsonValue type && type.TryGetValue<string>(out var code))
+                task["TT"] = NormalizeTaskType(code);
+            if (task["CacheNames"] is null) task["CacheNames"] = "random";
+            else if (task["CacheNames"] is JsonValue cache && cache.TryGetValue<string>(out var value))
+                task["CacheNames"] = NormalizeCacheNames(value);
+        }
         RemoveBranchAnnotations(copy);
         return copy;
+    }
+
+    private static string NormalizeCacheNames(string? value)
+        => string.IsNullOrWhiteSpace(value) || value.Trim().Equals("random", StringComparison.OrdinalIgnoreCase) ? "random"
+            : value.Trim().Equals("orig", StringComparison.OrdinalIgnoreCase) ? "orig" : value;
+
+    // The same type aliases are accepted by MoveItTaskKinds.Parse. Preserve unknown
+    // future values exactly rather than treating a genuinely different kind as Tr.
+    private static string NormalizeTaskType(string? value) => (value ?? "").Trim().ToLowerInvariant() switch
+    {
+        "" or "tr" or "traditional" => "Tr",
+        "cos" or "advanced" => "COS",
+        "sy" or "sync" or "synchronization" => "Sy",
+        _ => value ?? ""
+    };
+
+    private static void NormalizeTaskRoot(XElement root)
+    {
+        root.Attributes().Where(attribute => TaskReadOnlyFields.Contains(attribute.Name.LocalName)).Remove();
+        root.SetAttributeValue("TT", NormalizeTaskType((string?)root.Attribute("TT")));
+        root.SetAttributeValue("CacheNames", NormalizeCacheNames((string?)root.Attribute("CacheNames") ?? ""));
     }
 
     private static void RemoveBranchAnnotations(JsonNode? node)
@@ -137,7 +167,7 @@ public static class ObjectEditVersion
         if (Current.Value?.SavedDefinition is not JsonObject saved) return;
         static JsonObject WithoutSchedules(JsonObject value)
         {
-            var copy = TaskConfigurationJson(value).AsObject(); copy.Remove("Schedules"); copy.Remove("NextEID"); return copy;
+            var copy = TaskConfigurationJson(value).AsObject(); copy.Remove("Schedules"); return copy;
         }
         if (Canonical(WithoutSchedules(saved["json"]!.AsObject())) != Canonical(WithoutSchedules(current)))
             throw new ObjectEditConflictException("Task");
@@ -145,8 +175,7 @@ public static class ObjectEditVersion
         {
             var root = XElement.Parse(value);
             root.Elements().Where(e => e.Name.LocalName == "Schedules").Remove();
-            root.Attribute("NextEID")?.Remove();
-            root.Attributes().Where(attribute => TaskReadOnlyFields.Contains(attribute.Name.LocalName)).Remove();
+            NormalizeTaskRoot(root);
             return Normalize(root).ToString(SaveOptions.DisableFormatting);
         }
         if (WithoutNativeSchedules(saved["xml"]!.GetValue<string>()) != WithoutNativeSchedules(xml))

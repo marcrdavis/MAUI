@@ -1,6 +1,44 @@
 # MAUI Changelog
 
-**Current candidate:** v0.18.584-RC3, build 20261125 — **Release Candidate 3, not the final release**. Bugs, regressions and incomplete behavior may remain; validate the candidate against the target MOVEit environment.
+**Current candidate:** v0.18.587-RC3, build 20261203 — **Release Candidate 3, not the final release**. Bugs, regressions and incomplete behavior may remain; validate the candidate against the target MOVEit environment.
+
+## v0.18.587-RC3 — 2026-12-03
+
+### Modal opening scroll position
+
+- Reset vertical scrolling through the shared modal lifecycle whenever a dialog opens or reopens. Cover the dialog itself and its own scrollable bodies, lists and text areas, including dynamically created dialogs.
+- Reset hidden tabs and asynchronously loaded bodies when they first become visible in that opening. Preserve user scrolling during editing, validation, refreshes and subsequent tab visits. Keep parent dialogs, background-page scrolling, horizontal offsets, field values, caret/selection and native focus handling independent.
+- Cancel prior opening observers on close/reopen, including rapid reopening and canceled openings. Retain the shared Browse folder-navigation reset introduced in 0.18.586-RC3.
+- Add an Edge regression that first reproduces native scroll retention, then verifies the shared fix across root/nested scroll surfaces, hidden/async bodies, nested/dynamic dialogs, rapid reopen, canceled opening and light/dark desktop/mobile layouts.
+- Advance application/release metadata and all seven Markdown release banners to **0.18.587-RC3**, build **20261203**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
+
+## v0.18.586-RC3 — 2026-12-03
+
+### Cloned Task first-save revision checks
+
+- Exclude root-level **NextEID** allocation state and **ClonedFromTaskID** provenance from Task edit revision comparisons. Normalize the supported Task type labels (including omitted/blank/Tr for Traditional Tasks) and missing/blank/random cache-name defaults consistently in REST and native XML snapshots. These server-maintained/default representations can otherwise invalidate an unchanged cloned Task on its first short checkout, even when the editing session is still active.
+- Keep both revision checks and fresh checked-out merging. Preserve the current allocator when adding a Process Step; continue blocking actual concurrent Task, parameter, credential, nested Step and unknown configuration changes. Same-named Task parameters are unaffected by the root-only exclusions. Do not automatically override checkout or retry a rejected save.
+- Establish the native snapshot before reading the editable REST projection in the shared Traditional/Advanced/Sync read service and the Task JSON Editor. Preserve the read-only path without native snapshots or checkout.
+- Add regressions for the clone → editor → short checkout → add Process → save path, including a real external edit that must still be rejected, equivalent cache defaults, allocator/provenance changes, scoped parameter names and non-Task/nested revision behavior. Production's exact changing field was not captured; these tests reproduce and correct the identified false-conflict conditions with fake transports.
+
+### Browse list position
+
+- Reset the shared file/folder list to the top after folder loads, parent navigation, typed locations and refresh, and when opening the Browse dialog. Reset after replacement rows are rendered so the browser cannot restore the previous listing's offset.
+- Apply the shared behavior to Task Source/Destination/Sync folders, Host browsing, Quick Transfer and cloud root selectors. Retain selection, filename/path handling, sorting behavior, cancellation and stale-response protection.
+- Add long-list browser regressions covering light/dark desktop/mobile layouts, subfolder/parent navigation, refresh, typed paths, reopen, sorting and an obsolete request completing after a new browser session opens.
+- Advance application/release metadata and all seven Markdown release banners to **0.18.586-RC3**, build **20261203**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
+
+## v0.18.585-RC3 — 2026-12-01
+
+### Task Editor parameter saves
+
+- Use the existing native **Parameters.Parameter / Name / Secure** write format for Process parameters in both Traditional and Advanced Task Editors. Normalize REST read projections instead of sending their wrappers and field casing back to the native save endpoint; this addresses the format mismatch consistent with **Value of Name is missing** when adding a Process parameter.
+- Consolidate Task, Process and Run Task parameter writes through the shared native converter and remove the obsolete read-shape writer. Retain unknown per-parameter fields, secure-value preservation/reset, empty values, deletion, fresh-definition merging and readback verification.
+- Preserve every distinct final parameter in replacement lists when names are swapped before saving. Validate duplicates within each collection; Task/Process overrides with the same name remain separate, and no Global parameter is written by an editor save.
+- Accept both supported **any** and **Parameter** wrappers when adding parameters to Advanced Run Task Steps. Audit the shared Task and Next Action paths used by Traditional, Advanced and Synchronization editors.
+- Add native-transport and rendered-editor regressions for parameter names/values, response shapes, new Process Steps, scope separation, rename swaps, secure values, clearing parameters and duplicate rejection. Fake transports are used; live MOVEit acceptance testing remains necessary. The earlier production **Duplicate Parameter** error has not been independently reproduced or attributed to these fixes.
+- Publish the verified IIS output as a downloadable Windows workflow artifact after the build, unit, packaging and browser checks succeed.
+- Advance application/release metadata and all seven Markdown release banners to **0.18.585-RC3**, build **20261201**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
 ## v0.18.584-RC3 — 2026-11-25
 
@@ -2621,5 +2659,6 @@ Historical Windows CI identities consolidated from TESTING.md during RC2 cleanup
 [Windows CI 39715786974](https://github.com/marcrdavis/MAUI-RC2/actions/runs/39715786974) passed for application/test commit `44e757c4cdc0627954e614d3d622ec4408e98a71` (**0.17.468 RC2, Build 20261022**): zero build warnings/errors, **2,210 xUnit tests passed with none failed/skipped**, all registered Node/Edge suites passed, including **63 MOVEit Settings checks**, **8,301 Host layout checks** and **2,368 Task layout checks**. New real MVC/HTTP tests deliberately leave editor options unbound to reproduce production startup, then enable the live preference, load populated Logging values, save changes, and disable access again in the same running host at both root and `/maui`. Administrator, antiforgery and method restrictions are retained.
 
 [Windows CI 39713972081](https://github.com/marcrdavis/MAUI-RC2/actions/runs/39713972081) passed for application/test commit `dbecede8b709030d1accbb8199371f2eb2bc2ac3` (**0.17.467 RC2, Build 20261022**): Release build/publish with zero warnings/errors; **2,207 xUnit tests passed, zero failed/skipped**; **63 rendered MOVEit Settings checks**; all existing Node/Edge suites passed, including **8,301 Host layout checks**. The new suites include JSON casing/long-value round trips, preservation of other Globals sections, native PUT retaining or releasing checkout, rejected readback ownership, conflict and uncertain-response handling, independent cleanup cancellation, saved preference routing, directory browsing, dirty/discard behavior and layout at 1920/1000/800/600 widths in both themes. Modal images were visually reviewed. Native Globals endpoint acceptance remains a live test.
+
 
 

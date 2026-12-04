@@ -123,7 +123,8 @@ public static class AdvancedTaskDefinition
                     {
                         var target=GetString(action,"taskId");if(target.Length==0 || target==GetString(task,"ID"))throw new InvalidOperationException("Select another Task to run.");
                         body["TaskID"]=target;body["Wait"]=GetBool(action,"wait")?1:0;
-                        if(action["parameters"] is JsonObject parameters && (body["Parameters"] is not null || (parameters["any"] as JsonArray)?.Count>0))body["Parameters"]=MergeParameters(body["Parameters"],parameters,useNativeTaskPutShape:true);
+                        if(action["parameters"] is JsonObject parameters && (body["Parameters"] is not null || ParseParameterObjects(parameters).Count>0))
+                            body["Parameters"]=MergeParameters(body["Parameters"],parameters);
                     }
                 }
                 else if(kind=="Comment")body["Text"]=GetString(node["fields"] as JsonObject ?? new JsonObject(),"Text");
@@ -248,3 +249,4 @@ public static class AdvancedTaskDefinition
 // Field locations are safe to display; never include stored/submitted values in a mismatch.
 public sealed class AdvancedTaskReadbackException(string path)
     : InvalidOperationException($"The saved Advanced Task did not match the submitted change at {path}.") { }
+

@@ -34,7 +34,7 @@
         });
         busy(Boolean(session?.busy));
     }
-    function render() {
+    function render(resetScroll = false) {
         const state = session;
         if (!state) return;
         rows.replaceChildren();
@@ -60,6 +60,9 @@
             name.append(icon, text); row.append(name, size, modified); rows.append(row);
         });
         selectedPresentation();
+        // Reset after the replacement rows exist. Clearing a hidden/empty list alone
+        // can let the browser restore its old offset when the next listing appears.
+        if (resetScroll) rows.scrollTop = 0;
     }
     async function load(path) {
         const state = session;
@@ -83,7 +86,7 @@
             find('error').textContent = error?.message || 'Unable to browse this location.'; find('error').hidden = false;
             state.hasParent = false;
         } finally {
-            if (session === state && request === generation) { busy(false); render(); }
+            if (session === state && request === generation) { busy(false); render(true); }
         }
     }
     function accept() {
@@ -141,7 +144,7 @@
             find('hint').textContent = options.hint ?? defaultHint; find('hint').hidden = options.inspect || options.hint === '';
             ok.hidden = Boolean(options.inspect); location.readOnly = Boolean(options.selector);
             location.value = options.path ?? ''; parent.hidden = true; find('error').hidden = true;
-            dialog.showModal(); void load(options.path ?? '');
+            dialog.showModal(); rows.scrollTop = 0; dialog.scrollTop = 0; void load(options.path ?? '');
             return { close: () => { if (session === state) close(); }, isOpen: () => session === state && dialog.open };
         }
     };

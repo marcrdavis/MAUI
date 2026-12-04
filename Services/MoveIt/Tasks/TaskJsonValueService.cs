@@ -20,7 +20,7 @@ public sealed class TaskJsonValueService(ITaskCrudCoordinator crud, IMoveItRestC
     public async Task<TaskJsonEditorDocument> ReadAsync(string id, CancellationToken ct)
     {
         await access.RequireAsync("Task", id, "Edit", ct);
-        var task = await crud.GetDefinitionAsync(id, ct); var native = await crud.GetNativeConfigurationAsync(id, ct);
+        var native = await crud.GetNativeConfigurationAsync(id, ct); var task = await crud.GetDefinitionAsync(id, ct);
         if (MoveItRestClient.GetString(task, "ID") != id || native.Id != id)
             throw new InvalidOperationException("MOVEit returned a different Task. Close and reopen the JSON Editor.");
         var kind = TaskJsonValues.Kind(task); var projected = TaskJsonValues.Project(task, native.Xml);
@@ -34,7 +34,7 @@ public sealed class TaskJsonValueService(ITaskCrudCoordinator crud, IMoveItRestC
         ArgumentNullException.ThrowIfNull(request);
         if (request.Changes is null) throw new ArgumentException("Changed Task values are required.");
         await access.RequireAsync("Task", id, "Edit", ct);
-        var task = await crud.GetDefinitionAsync(id, ct); var native = await crud.GetNativeConfigurationAsync(id, ct);
+        var native = await crud.GetNativeConfigurationAsync(id, ct); var task = await crud.GetDefinitionAsync(id, ct);
         if (MoveItRestClient.GetString(task, "ID") != id || native.Id != id)
             throw new InvalidOperationException("MOVEit returned a different Task. Close and reopen the JSON Editor.");
         if (string.IsNullOrWhiteSpace(request.EditVersion)

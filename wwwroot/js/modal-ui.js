@@ -6,7 +6,59 @@
     const baselines = new WeakMap();
     const saveActions = new WeakMap();
     const opened = new WeakMap();
+    const scrollOpenings = new WeakMap();
     let sequence = 0;
+
+    function stopScrollOpening(dialog) {
+        scrollOpenings.get(dialog)?.disconnect();
+        scrollOpenings.delete(dialog);
+    }
+
+    // Native dialogs retain descendant scroll offsets across close/showModal.
+    // Reset each scroll surface once per opening, when it first has layout. This
+    // also covers async editor bodies and hidden tabs without moving a list the
+    // user has already started scrolling or a parent dialog behind a child.
+    function startScrollOpening(dialog) {
+        stopScrollOpening(dialog);
+        if (typeof MutationObserver !== 'function' || typeof getComputedStyle !== 'function') return;
+        const reset = new WeakSet();
+        const waiting = new Set();
+        const owns = node => node.closest('dialog') === dialog;
+        const current = () => scrollOpenings.get(dialog) === observer && dialog.open;
+        function inspect(node) {
+            if (reset.has(node) || !owns(node)) return;
+            if (node !== dialog && !node.scrollTop && !/^(auto|scroll|overlay|hidden)$/.test(getComputedStyle(node).overflowY)) return;
+            if (!node.getClientRects().length) { waiting.add(node); return; }
+            node.scrollTop = 0;
+            reset.add(node);
+            waiting.delete(node);
+        }
+        function inspectTree(node) {
+            if (node.nodeType !== 1 || !owns(node)) return;
+            inspect(node);
+            node.querySelectorAll('*').forEach(inspect);
+        }
+        const observer = new MutationObserver(records => {
+            if (!current()) return;
+            for (const record of records) {
+                if (record.type === 'attributes') inspectTree(record.target);
+                else record.addedNodes.forEach(inspectTree);
+            }
+            for (const node of waiting) {
+                if (!node.isConnected || !owns(node)) waiting.delete(node);
+                else inspect(node);
+            }
+        });
+        scrollOpenings.set(dialog, observer);
+        observer.observe(dialog, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'style', 'open'] });
+        // beforetoggle runs while the dialog is still hidden. Wait until
+        // showModal/show and their synchronous population/autofocus finish.
+        queueMicrotask(() => {
+            if (scrollOpenings.get(dialog) !== observer) return;
+            if (!dialog.open) { stopScrollOpening(dialog); return; }
+            inspectTree(dialog);
+        });
+    }
 
     function activeDialog() {
         const dialogs = Array.from(document.querySelectorAll('dialog[open]'));
@@ -205,12 +257,14 @@
 
     document.addEventListener('beforetoggle', event => {
         const dialog = event.target;
-        if (dialog?.tagName !== 'DIALOG' || event.newState !== 'open') return;
+        if (dialog?.tagName !== 'DIALOG') return;
+        if (event.newState !== 'open') { stopScrollOpening(dialog); return; }
         document.querySelectorAll('.toast.visible').forEach(toast => toast.classList.remove('visible'));
         opened.set(dialog, ++sequence);
         baselines.delete(dialog);
         saveActions.get(dialog)?.reset();
         clear(dialog);
+        startScrollOpening(dialog);
     }, true);
     document.addEventListener('close', event => {
         // The close event is queued. Reopening before it fires starts a new modal session.

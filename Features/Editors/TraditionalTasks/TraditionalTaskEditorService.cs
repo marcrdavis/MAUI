@@ -41,7 +41,18 @@ public sealed class TraditionalTaskEditorService : ITraditionalTaskEditorService
         // Native configuration reads use MOVEit's edit/snapshot API. Resolve access first:
         // visible read-only Tasks must load without snapshots or edit checkouts.
         var access = _access is null ? null : await _access.GetObjectAsync("Task", normalizedTaskId, cancellationToken);
-        var taskRead = _crud.GetDefinitionAsync(normalizedTaskId, cancellationToken);
+        var nativeTaskRead = access?.CanEdit == false ? Task.FromResult<MoveItTaskConfiguration?>(null)
+            : ReadNativeAsync();
+        async Task<MoveItTaskConfiguration?> ReadNativeAsync() => await _crud.GetNativeConfigurationAsync(normalizedTaskId, cancellationToken);
+        // Establish the native revision before reading the editable REST projection.
+        // A concurrent change after this snapshot must fail revision validation rather
+        // than pairing an older browser draft with a newer native baseline.
+        var taskRead = ReadTaskAsync();
+        async Task<JsonObject> ReadTaskAsync()
+        {
+            await nativeTaskRead;
+            return await _crud.GetDefinitionAsync(normalizedTaskId, cancellationToken);
+        }
         var hostsRead = _restClient.GetHostsAsync(cancellationToken);
         var tasksRead = _restClient.GetTasksAsync(cancellationToken);
         var dateListsRead = _restClient.GetDateListsAsync(cancellationToken);
@@ -49,9 +60,6 @@ public sealed class TraditionalTaskEditorService : ITraditionalTaskEditorService
         var standardScriptsRead = _restClient.GetStandardScriptsAsync(cancellationToken);
         var tlsCertificatesRead = _restClient.GetTlsCertificatesAsync(cancellationToken);
         var sshClientKeysRead = _restClient.GetSshKeysAsync(cancellationToken);
-        var nativeTaskRead = access?.CanEdit == false ? Task.FromResult<MoveItTaskConfiguration?>(null)
-            : ReadNativeAsync();
-        async Task<MoveItTaskConfiguration?> ReadNativeAsync() => await _crud.GetNativeConfigurationAsync(normalizedTaskId, cancellationToken);
         await Task.WhenAll(taskRead, hostsRead, tasksRead, dateListsRead, customScriptsRead, standardScriptsRead, tlsCertificatesRead, sshClientKeysRead, nativeTaskRead);
 
         var task = await taskRead;
