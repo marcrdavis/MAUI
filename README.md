@@ -44,7 +44,7 @@ For deployment instructions, start with [INSTALLATION.md](INSTALLATION.md). Rele
 
 ### Runtime support status
 
-MAUI currently targets `net8.0`. Microsoft lists **November 10, 2026** as the end of support for .NET 8. Migrating to a supported target requires separate dependency, COM and IIS validation before release. See [Microsoft's .NET lifecycle policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). The optional Local Groups Service uses .NET Framework 4.8, a separate product lifecycle.
+MAUI currently targets `net8.0`. Microsoft lists **November 10, 2026** as the end of support for .NET 8. Migrating to a supported target requires separate dependency, COM and IIS validation before release. See [Microsoft's .NET lifecycle policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). The optional Local Groups Service uses .NET Framework 4.8, a separate product lifecycle. MAUI will be moving to  `net10.0` in RC4.
 
 MOVEit version-specific controls are gated by the connected server's reported capabilities. OneDrive Host support and S3 AWS Config File / EC2 Instance Role authentication require **Automation 2026.0+ / native engine 18.0+**. Older or unrecognized versions do not enable these features. Sign in again after upgrading MOVEit to refresh server capabilities. Future MOVEit releases require separate validation.
 
