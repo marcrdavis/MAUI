@@ -6,7 +6,7 @@
 - **Target framework:** .NET 8
 - **Database schema / configuration version:** `2` / `1`
 
-MAUI is a web administration interface for on-premises MOVEit Automation. MOVEit remains the system of record and execution engine for Tasks, Hosts, Resources and Automation configuration. MAUI adds operational grids, metadata, reporting, administrative tools and optional editors.
+MAUI is a web administration interface for on-premises MOVEit Automation. MOVEit remains the system of record and execution engine for Tasks, Hosts, Resources and Automation configuration. MAUI adds operational grids, metadata, reporting, administrative tools and new editors.
 
 > **Release Candidate 3:** This is pre-release software. It may contain bugs, regressions or incomplete behavior, including differences between MOVEit builds. Evaluate it in a controlled environment, preserve backups and validate the workflows you need before production use. Automated tests do not replace live MOVEit acceptance testing.
 
