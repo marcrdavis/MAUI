@@ -85,18 +85,19 @@ public sealed class AutomationHostBrowseService : IAutomationHostBrowseService
 
             var effective = await EnrichAsync(normalizedHostId, profile.TypeCode, definition, browseToken);
             var hostName = Read(effective, "Name");
+            var folder = HostFolderPath.Normalize(profile.TypeCode, requestedDirectory);
 
             JsonObject response = profile.TypeCode switch
             {
-                "Share" => await BrowseShareAsync(normalizedHostId, effective, requestedDirectory, mask, browseToken),
-                "siLock" => await BrowseMoveItTransferAsync(normalizedHostId, effective, requestedDirectory, mask, activeTaskId, activeStepId, browseToken),
-                "SSHFTP" => await BrowseSshAsync(normalizedHostId, effective, requestedDirectory, mask, activeTaskId, activeStepId, browseToken),
-                "FTP" => await BrowseFtpAsync(normalizedHostId, effective, requestedDirectory, mask, activeTaskId, activeStepId, browseToken),
-                "OneDrive" => await _rest.BrowseOneDriveHostV0Async(HostCloudAuthenticationSettings.OneDriveBrowse(normalizedHostId, effective, requestedDirectory, mask, true, activeTaskId, activeStepId), browseToken),
-                "S3" => await BrowseS3Async(normalizedHostId, effective, requestedDirectory, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
-                "AzureBlob" => await BrowseAzureBlobAsync(normalizedHostId, effective, requestedDirectory, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
-                "SharePoint" => await BrowseSharePointAsync(normalizedHostId, effective, requestedDirectory, mask, requestedRoot, requestedRootId, activeTaskId, activeStepId, browseToken),
-                "GoogleStorage" => await BrowseGoogleStorageAsync(normalizedHostId, effective, requestedDirectory, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
+                "Share" => await BrowseShareAsync(normalizedHostId, effective, folder, mask, browseToken),
+                "siLock" => await BrowseMoveItTransferAsync(normalizedHostId, effective, folder, mask, activeTaskId, activeStepId, browseToken),
+                "SSHFTP" => await BrowseSshAsync(normalizedHostId, effective, folder, mask, activeTaskId, activeStepId, browseToken),
+                "FTP" => await BrowseFtpAsync(normalizedHostId, effective, folder, mask, activeTaskId, activeStepId, browseToken),
+                "OneDrive" => await _rest.BrowseOneDriveHostV0Async(HostCloudAuthenticationSettings.OneDriveBrowse(normalizedHostId, effective, folder, mask, true, activeTaskId, activeStepId), browseToken),
+                "S3" => await BrowseS3Async(normalizedHostId, effective, folder, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
+                "AzureBlob" => await BrowseAzureBlobAsync(normalizedHostId, effective, folder, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
+                "SharePoint" => await BrowseSharePointAsync(normalizedHostId, effective, folder, mask, requestedRoot, requestedRootId, activeTaskId, activeStepId, browseToken),
+                "GoogleStorage" => await BrowseGoogleStorageAsync(normalizedHostId, effective, folder, mask, requestedRoot, activeTaskId, activeStepId, browseToken),
                 _ => throw new InvalidOperationException($"Folder browsing is not available for Host type '{profile.TypeCode}'.")
             };
 
@@ -115,22 +116,24 @@ public sealed class AutomationHostBrowseService : IAutomationHostBrowseService
                     profile.RootKind.ToString());
             }
 
-            var rawCurrent = First(Read(response, "CurrentDir"), Read(response, "CurrentDirectory"), requestedDirectory);
+            var rawCurrent = First(Read(response, "CurrentDir"), Read(response, "CurrentDirectory"), folder);
             var rawItems = ParseItems(response, rawCurrent, profile.TypeCode);
             var shareRoot = profile.TypeCode.Equals("Share", StringComparison.OrdinalIgnoreCase) ? Read(effective, "UNC") : string.Empty;
             var current = profile.TypeCode.Equals("Share", StringComparison.OrdinalIgnoreCase)
                 ? ToShareTaskPath(rawCurrent, shareRoot)
-                : rawCurrent;
-            var items = profile.TypeCode.Equals("Share", StringComparison.OrdinalIgnoreCase)
-                ? rawItems.Select(item => item with { Path = ToShareTaskPath(item.Path, shareRoot) }).ToArray()
-                : rawItems;
+                : HostFolderPath.Normalize(profile.TypeCode, rawCurrent);
+            var items = rawItems.Select(item => item with
+            {
+                Path = item.IsDirectory ? (profile.TypeCode == "Share" ? ToShareTaskPath(item.Path, shareRoot)
+                    : HostFolderPath.Normalize(profile.TypeCode, item.Path)) : item.Path
+            }).ToArray();
 
             return new AutomationHostBrowseResult(
                 normalizedHostId,
                 hostName,
                 profile.TypeCode,
                 current,
-                GetParentDirectory(current, profile.TypeCode),
+                HostFolderPath.Normalize(profile.TypeCode, GetParentDirectory(current, profile.TypeCode)),
                 items,
                 requestedRoot,
                 requestedRootId,
@@ -457,7 +460,11 @@ public sealed class AutomationHostBrowseService : IAutomationHostBrowseService
         {
             var value = NodeString(scalar).Trim();
             if (value.Length == 0) return;
-            target.Add(new AutomationHostBrowseItem(GetLeafName(value), value, defaultDirectory));
+            // Scalar Dirs entries are child names; retain their current folder when
+            // adapting them to a selectable Host-relative location.
+            var scalarPath = defaultDirectory && value.IndexOfAny(new[] { '\\', '/' }) < 0
+                ? CombinePath(currentDirectory, value, typeCode) : value;
+            target.Add(new AutomationHostBrowseItem(GetLeafName(value), scalarPath, defaultDirectory));
             return;
         }
         if (node is not JsonObject obj) return;
@@ -495,10 +502,10 @@ public sealed class AutomationHostBrowseService : IAutomationHostBrowseService
         if (value.Length == 0) return string.Empty;
         if (root.Length > 0 && value.StartsWith(root, StringComparison.OrdinalIgnoreCase))
         {
-            var relative = value[root.Length..].Replace('\\', '/');
-            return relative.Length == 0 ? "/" : (relative.StartsWith('/') ? relative : "/" + relative);
+            var relative = HostFolderPath.Normalize("Share", value[root.Length..]);
+            return relative.Length == 0 ? @"\" : (relative.StartsWith('\\') ? relative : @"\" + relative);
         }
-        return value.Replace('\\', '/');
+        return HostFolderPath.Normalize("Share", value);
     }
 
     private static string ResolveShareDirectory(string share, string directory)
@@ -587,3 +594,4 @@ public sealed class AutomationHostBrowseService : IAutomationHostBrowseService
     private static void CopyInt(JsonObject target, string targetName, JsonObject source, string sourceName) { var value = Read(source, sourceName); if (int.TryParse(value, out var parsed)) target[targetName] = parsed; }
     private static void CopyBool(JsonObject target, string targetName, JsonObject source, string sourceName) { var value = Read(source, sourceName); if (value.Length > 0) target[targetName] = value == "1" || value.Equals("true", StringComparison.OrdinalIgnoreCase); }
 }
+

@@ -6,8 +6,10 @@ const event = class { constructor(type, options) { this.type = type; this.detail
 (async () => {
     // Execute the production Task refresh while an earlier request owns the row-refresh lock.
     const taskSource = read('wwwroot/js/tasks.js');
-    const taskFunction = taskSource.slice(taskSource.indexOf('    async function refreshTaskGrid('), taskSource.indexOf('    // Purpose: Toggle task refresh.'));
-    const events = [], task = { taskRefreshInFlight: true, taskGrid: { dispatchEvent: e => events.push(e.type) }, CustomEvent: event };
+    const taskFunction = taskSource.slice(taskSource.indexOf('    function refreshTaskGrid('), taskSource.indexOf('    // Purpose: Toggle task refresh.'));
+    const events = [], task = { taskRefreshInFlight: true, taskRefreshPending: false, taskRefreshPendingForce: false,
+        taskRefreshPromise: Promise.resolve(), isTaskEditorActive: () => false,
+        taskGrid: { dispatchEvent: e => events.push(e.type) }, CustomEvent: event };
     vm.runInNewContext(taskFunction, task);
     await task.refreshTaskGrid(true);
     assert.deepEqual(events, ['maui:task-filename-search-invalidated'], 'a saved Task invalidates JSON/filename caches even when row refresh is busy');

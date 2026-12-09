@@ -1,36 +1,113 @@
 # MAUI Changelog
 
-**Current candidate:** v0.18.587-RC3, build 20261203 — **Release Candidate 3, not the final release**. Bugs, regressions and incomplete behavior may remain; validate the candidate against the target MOVEit environment.
+**Current candidate:** v0.18.594-RC3, build 20261208 — **Release Candidate 3, not the final release**. Bugs, regressions and incomplete behavior may remain; validate the candidate against the target MOVEit environment.
 
-## v0.18.587-RC3 — 2026-12-03
+**Read by topic:** [Current release](#current-release) · [RC3 overview](#rc3-release-overview) · [Release history](#rc3-version-history) · [RC2 history](#rc2-version-history) · [RC1 history](#rc1-development-history) · [Shared implementation](#shared-crud-and-integration-reference) · [Validation history](#validation-history).
 
-### Modal opening scroll position
+Current operator guidance belongs in [Installation](INSTALLATION.md), [Upgrade](UPGRADE.md), [Security](SECURITY.md) and [Testing](TESTING.md). Historical entries are retained as release records; later changes and withdrawals can supersede them. See the [MOVEit UNC File Notification warning](UPGRADE.md#moveit-unc-file-notification-defect) for the vendor defect and hotfix.
+
+## RC3 release overview
+
+RC3 builds on the RC2 Task/Host/resource editors, permissions, shared Browse and Copy To baseline. Late RC2 added MOVEit Settings and Lockouts; RC3 organizes those controls and refines the existing workflows. The current application identity is shown at the top of this document. Database schema **2** and configuration version **1** match the release manifest; older entries below describe their original build state.
+
+- Editor preferences are in **Configuration > Settings > Editors**; Resource Group folder creation is in **General > Folders**. Task JSON Editor and Copy Between Environments are under Experimental and off by default.
+- MOVEit 2026.0 / native engine 18.0 adds version-gated OneDrive Hosts and S3 AWS Config File/EC2 IMDS authentication. Shared version checks cover controls, REST operations and Copy To destinations. SharePoint App Access and Google OAuth use the supplied Test Host/Browse contracts.
+- Mixed Automation 2025.x/2026.x environments require COM API 18.x or a later compatible client on the MAUI host. Backward compatibility with 2025.x is described as observed so far, not guaranteed; validate retained COM workflows for each environment.
+- Build/publish validation checks the DLL, release template and upgrade manifest as one package. Preserve live appsettings.json/Data, replace matching release files together and verify the deployed package to catch mixed-file IIS startup failures.
+- Current workflows include MAUI MOVEit Settings/Lockouts, consistent editor action feedback, on-demand Task filename search, in-process IIS hosting and the configurable Keep Alive worker. Keep Alive cannot start a stopped application; IIS startup/preload remains necessary.
+- Checkout messages use MOVEit's response. Administrator overrides are confirmed, retained edits require manual Save, and failed requests do not create a separate user-facing lock state. The current release manifest does not force an additional upgrade restart; startup-sensitive configuration still can.
+- The candidate remains pre-release. Historical CI records apply only to their recorded commits; the current build/test status and remaining live MOVEit acceptance are recorded in [TESTING](TESTING.md#current-validation).
+
+
+## RC3 version history
+
+<a id="current-release"></a>
+
+### v0.18.594-RC3 — 2026-12-08
+
+- Keep the **RC3** designation; increment the numeric release to **0.18.594-RC3**, build **20261208**. Database schema **2** and configuration version **1** remain unchanged.
+- Avoid rebuilding already canonical Folder strings and index original native Step IDs once per save instead of repeatedly scanning them. Preserve macro/root handling, collapse-mode behavior, first-ID matching, revision checks and detached write payloads.
+- Remove two unused browser bindings. Retain JSON acknowledgement parsing and its failure behavior when initializing native-editor Undo.
+- Review all seven Markdown guides, correct the stale RC3 overview/schema and obsolete branch-specific CI pointer, group RC3 history consistently, retain historical validation anchors and remove repeated version-only bullets. Refresh inline documentation at the affected code boundaries.
+- Record Microsoft's .NET 8 end-of-support status as a [release-readiness item](README.md#runtime-support-status); retain the existing target framework for this maintenance build.
+- Document the **MOVEit Automation 2025.1.13 / affected 2026.x UNC File Notification defect**, available Progress hotfix and scheduled **January 2027 Service Pack** correction. This is a vendor defect; MAUI does not automatically remove leading separators.
+
+### v0.18.593-RC3 — 2026-12-07
+
+#### Consistent Host-relative Folder separators
+
+- Correct submitted Folder separators on Save/Auto Save in Traditional, Advanced (including nested Source/Destination steps) and Synchronization Folder A/B: UNC uses `\`; FTP/FTPS, SFTP, MOVEit Transfer, SharePoint, Amazon S3, Google Storage and Azure Blob use `/`. Shared persistence and JSON value editing apply the same rule to edited folders; new/composed/native-cloned Tasks use it at creation.
+- Apply the policy to typed Browse navigation, returned folder selections, Host Editor inspection and Quick Transfer. Quick Transfer prepares and fingerprints the canonical Folder values so equivalent separator spellings can reuse the same prepared Task. Keep CSV/XLSX previews and execution on the shared macro-aware rule after resolving Hosts, preserving full UNC Resource validation.
+- Preserve leading/trailing separator counts on saves, blank/root semantics, macro arguments, filenames/filespecs, Host Resources/URLs and cloud root names/IDs. This changes separator direction only; it does not reintroduce the reverted leading-separator removal workaround. Local File System and unsupported profiles retain their contracts. Merely opening a Task, renaming/enabling it, swapping Sync folders or restoring Undo does not rewrite untouched locations.
+- Add shared C#/JavaScript separator fixtures, nested/JSON/native creation and save/readback tests, Sync duplicate-path coverage and browse/import/Quick Transfer regressions. Retain authoritative revision checks, checkout/release and save verification.
+
+### v0.18.592-RC3 — 2026-12-07
+
+#### Starts With JSON comparisons
+
+- Add the literal, case-insensitive `starts with` operator to the shared JSON matcher used by Tasks/Hosts grid searches and the JSON Editor. Support it inside Tasks-grid ANY/NONE conditions while preserving existing AND/OR precedence, field paths, numeric/equality/contains comparisons, quoted values and validation feedback.
+- Detect leading slash/backslash Folder values without matching separators elsewhere in a path. Keep leading whitespace significant and quoted backslashes subject to the existing JSON escaping rules. Searches remain read-only; configured folders and editor/save/checkout behavior are unchanged.
+- Add predicate, JSON Editor adapter, grid cache/validation and rendered Tasks/Hosts regressions for prefixes, mixed case/operator whitespace, quoted/empty literals, escaping, same-Source matching, interior-separator exclusions, invalid queries and report snapshots. Update search help and document the scoped UNC query.
+
+### v0.18.591-RC3 — withdrawn from master
+
+The temporary leading-separator-removal workaround was reverted. It is not part of current MAUI behavior. Version 0.18.593 standardizes separator direction while preserving leading separators; the [MOVEit UNC notification defect](UPGRADE.md#moveit-unc-file-notification-defect) requires its separate vendor correction.
+
+### v0.18.590-RC3 — 2026-12-04
+
+#### Advanced Source After Transfer tab
+
+- Hide the Source **After Transfer** tab in Advanced Tasks during task initialization and Source Host rendering. Reject stale/restored selections of that tab and show General instead, keeping its panel inaccessible in Advanced and Sync Tasks.
+- Retain the Traditional Source After Transfer tab and existing Sync behavior. Keep existing Source values, serialization, checkout/save behavior and Advanced **Update Original** steps unchanged. Remove the After Transfer reference from Advanced Source Host-change confirmations.
+- Extend the existing rendered editor suite to check Advanced opening/Source rendering, hidden-panel selection, unchanged Source patches, Traditional tab use and Sync visibility across the existing themes and viewport cases.
+
+### v0.18.589-RC3 — 2026-12-04
+
+#### Clone editor and Task page refresh isolation
+
+- Defer the post-clone forced Task-grid refresh while the MAUI Task Editor is opening or open. Wait for an existing page read before opening the editor or submitting a clone. Preserve queued forced refreshes during editing and in-flight page reads; reconcile the grid after closing, including when automatic refresh is paused or disabled.
+- Await Task checkout cleanup before invoking the editor-close callback. Ignore obsolete close callbacks when another Task editor has opened or is opening, retaining the replacement Task ID and checkout ownership.
+- Retry the Task inventory GET once after a short cancellable delay only for HTTP 500 with the exact MOVEit error **Missing RepCode value in command response**. Log the inventory endpoint, HTTP status and retry decision without credentials, query strings or response payloads. Persistent errors remain failures; other errors, editor reads, creation, saves and checkout operations retain their existing behavior. Do not multiply the existing import-row retry.
+- Keep confirmed clone creation separate from subsequent editor/page errors. Guard ambiguous clone acknowledgements and connection failures against another submission until the user closes the dialog and inspects Tasks, matching existing New Task/Host protections. Never repeat the clone POST automatically.
+- Add production-function sequence regressions for clone/editor/page-read ordering, retained forced refreshes, uncertain creation, native routing, delayed checkout release and rapid reopening. Add HTTP-level regressions for bounded read retries, persistent failures, nonmatching errors, cancellation and unchanged write/checkout behavior; retain existing clone-revision and checkout tests.
+
+### v0.18.588-RC3 — 2026-12-04
+
+#### Schedule descriptions for file notifications and polling
+
+- Describe repeating schedules as **When files arrive** when every source has file notifications enabled and the schedule does not also poll. Use **Every N minutes or when files arrive** when notifications and polling both apply, including mixed-source Tasks. Polling-only schedules retain their cadence; single-run times, date criteria, overnight segments and first-success qualifiers are preserved.
+- Read source definitions with the existing Task inventory projection and resolve notification settings from one Host inventory read per refresh. Cover Traditional, nested Advanced and both Sync folders; missing/inaccessible Host settings retain interval wording. No per-Task or per-Host requests are added.
+- Share wording between the Tasks grid and Upcoming Runs/Calendar schedule labels, and align the shared Traditional/Advanced/Sync editor summaries. Task-grid consumers, including saved views and exports/reports, receive the same Schedule field. Forecast occurrence calculations and MOVEit execution settings are unchanged.
+- Add regressions for notification-only, polling-only, combined/mixed/unknown sources, per-schedule polling, local/UNC/MOVEit Transfer Hosts, nested Advanced and Sync folders, single-run times, overnight labels, invalid data, read failures and cancellation.
+- Use explicit arrays in the existing resource-group creation authorization helper to resolve a .NET 8 compiler ambiguity; retain the same group values and permission checks.
+
+### v0.18.587-RC3 — 2026-12-03
+
+#### Modal opening scroll position
 
 - Reset vertical scrolling through the shared modal lifecycle whenever a dialog opens or reopens. Cover the dialog itself and its own scrollable bodies, lists and text areas, including dynamically created dialogs.
 - Reset hidden tabs and asynchronously loaded bodies when they first become visible in that opening. Preserve user scrolling during editing, validation, refreshes and subsequent tab visits. Keep parent dialogs, background-page scrolling, horizontal offsets, field values, caret/selection and native focus handling independent.
 - Cancel prior opening observers on close/reopen, including rapid reopening and canceled openings. Retain the shared Browse folder-navigation reset introduced in 0.18.586-RC3.
 - Add an Edge regression that first reproduces native scroll retention, then verifies the shared fix across root/nested scroll surfaces, hidden/async bodies, nested/dynamic dialogs, rapid reopen, canceled opening and light/dark desktop/mobile layouts.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.587-RC3**, build **20261203**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.586-RC3 — 2026-12-03
+### v0.18.586-RC3 — 2026-12-03
 
-### Cloned Task first-save revision checks
+#### Cloned Task first-save revision checks
 
 - Exclude root-level **NextEID** allocation state and **ClonedFromTaskID** provenance from Task edit revision comparisons. Normalize the supported Task type labels (including omitted/blank/Tr for Traditional Tasks) and missing/blank/random cache-name defaults consistently in REST and native XML snapshots. These server-maintained/default representations can otherwise invalidate an unchanged cloned Task on its first short checkout, even when the editing session is still active.
 - Keep both revision checks and fresh checked-out merging. Preserve the current allocator when adding a Process Step; continue blocking actual concurrent Task, parameter, credential, nested Step and unknown configuration changes. Same-named Task parameters are unaffected by the root-only exclusions. Do not automatically override checkout or retry a rejected save.
 - Establish the native snapshot before reading the editable REST projection in the shared Traditional/Advanced/Sync read service and the Task JSON Editor. Preserve the read-only path without native snapshots or checkout.
 - Add regressions for the clone → editor → short checkout → add Process → save path, including a real external edit that must still be rejected, equivalent cache defaults, allocator/provenance changes, scoped parameter names and non-Task/nested revision behavior. Production's exact changing field was not captured; these tests reproduce and correct the identified false-conflict conditions with fake transports.
 
-### Browse list position
+#### Browse list position
 
 - Reset the shared file/folder list to the top after folder loads, parent navigation, typed locations and refresh, and when opening the Browse dialog. Reset after replacement rows are rendered so the browser cannot restore the previous listing's offset.
 - Apply the shared behavior to Task Source/Destination/Sync folders, Host browsing, Quick Transfer and cloud root selectors. Retain selection, filename/path handling, sorting behavior, cancellation and stale-response protection.
 - Add long-list browser regressions covering light/dark desktop/mobile layouts, subfolder/parent navigation, refresh, typed paths, reopen, sorting and an obsolete request completing after a new browser session opens.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.586-RC3**, build **20261203**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.585-RC3 — 2026-12-01
+### v0.18.585-RC3 — 2026-12-01
 
-### Task Editor parameter saves
+#### Task Editor parameter saves
 
 - Use the existing native **Parameters.Parameter / Name / Secure** write format for Process parameters in both Traditional and Advanced Task Editors. Normalize REST read projections instead of sending their wrappers and field casing back to the native save endpoint; this addresses the format mismatch consistent with **Value of Name is missing** when adding a Process parameter.
 - Consolidate Task, Process and Run Task parameter writes through the shared native converter and remove the obsolete read-shape writer. Retain unknown per-parameter fields, secure-value preservation/reset, empty values, deletion, fresh-definition merging and readback verification.
@@ -38,179 +115,171 @@
 - Accept both supported **any** and **Parameter** wrappers when adding parameters to Advanced Run Task Steps. Audit the shared Task and Next Action paths used by Traditional, Advanced and Synchronization editors.
 - Add native-transport and rendered-editor regressions for parameter names/values, response shapes, new Process Steps, scope separation, rename swaps, secure values, clearing parameters and duplicate rejection. Fake transports are used; live MOVEit acceptance testing remains necessary. The earlier production **Duplicate Parameter** error has not been independently reproduced or attributed to these fixes.
 - Publish the verified IIS output as a downloadable Windows workflow artifact after the build, unit, packaging and browser checks succeed.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.585-RC3**, build **20261201**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.584-RC3 — 2026-11-25
+### v0.18.584-RC3 — 2026-11-25
 
-### Task browse directory classification
+#### Task browse directory classification
 
 - Honor native **IsDir** flags when folders appear under **Files.File**. Preserve directory paths so double-click navigates into the folder and selecting it changes the Step path without replacing its filename/file mask. Actual files continue to select a filename.
 - Share directory-flag interpretation between Task and Host browsing, including cloud Task listings. Keep existing collection-based defaults when the flag is absent, scalar/single/array response shapes, folder sorting and each protocol's path normalization. Consolidate the duplicated cloud/SharePoint listing parser; retain cloud root selectors, native browse requests, credentials and checkout/release coordination.
 - Cover Local File System, UNC, MOVEit Transfer, FTP/FTPS, SFTP, S3, Azure Blob, Google Storage and SharePoint through the public browse services. Render service-produced results in Traditional, Advanced and Sync editors, covering both Sync folders within its supported Host catalog, directory double-click, file selection and Undo.
 - Add regressions for flag formats and explicit false flags, separate collections, native paths, dot entries and folder/file preservation. Focused editor checks pass **350 assertions** across **58 supported editor/Host/role combinations**.
 - Local compilation passed with zero warnings or errors; all **2,988 xUnit tests** and **350 focused browse checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.584-RC3**, build **20261125**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.583-RC3 — 2026-11-24
+### v0.18.583-RC3 — 2026-11-24
 
-### Schedule summary wording
+#### Schedule summary wording
 
 - Describe notification-only repeating times as **when files arrive between [start] and [end]**. When notifications and periodic polling both apply, use **when files arrive and every [X] minutes between [start] and [end]**. For polling without known notifications, use **every [X] minutes between [start] and [end]**.
 - Apply the shared wording to the heading and footer in Traditional, Advanced and Synchronization Task editors. Use full weekday names in the help text and concise day/time labels in the schedule list. Mixed sources describe both notifications and polling, consistent with MOVEit's scheduler/notifier behavior.
 - Retain one-time wording, multiple time rows, month/date-list selections, overnight notes, current option dependencies, tooltip-only disabled explanations and native schedule persistence. Recompute summaries after polling changes, Source/Host refresh and Undo without asserting notifications for entirely unknown metadata.
 - Extend the existing rendered-browser checks for exact message variants, full weekday names, singular/plural minutes, one-time/overnight/multiple-time/date-list cases, live polling changes, and light/dark responsive layouts.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **628 focused schedule browser checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.583-RC3**, build **20261124**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.582-RC3 — 2026-11-23
+### v0.18.582-RC3 — 2026-11-23
 
-### Schedule option editability correction
+#### Schedule option editability correction
 
 - Correct the first-success UI restriction introduced in 0.18.580-RC3: **Repeat only until first success** is editable whenever a time row in the active schedule has Repeat selected, including with all-notifying UNC sources and with forced polling on or off. Progress's statement that the engine ignores an option is not a UI disablement rule.
 - Disable **Poll for files even though file notifications are also enabled** when no time row in that schedule repeats, in addition to the existing source-notification requirement. Preserve existing checked values while inactive, reject stale events and show only the disabled reason in a tooltip.
 - Evaluate Repeat independently for each schedule and across all its time rows. Retain Every (minutes), notification-window, overnight, read-only/busy and native save behavior. Remove the unused exported all-notifying state and correct/deduplicate the current scheduling guidance.
 - Extend the existing production-browser regressions for editable first-success values with notifying sources, checked/unchecked one-time polling values, multiple times, independent schedules, Repeat changes, Host refresh and Undo. The focused suite passes **535 checks** across all three editors.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **535 focused schedule browser checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.582-RC3**, build **20261123**. Keep database schema **2** and configuration version **1**; no migration or live settings rewrite is added.
 
-## v0.18.581-RC3 — 2026-11-23
+### v0.18.581-RC3 — 2026-11-23
 
-### Schedule disabled-control tooltips
+#### Schedule disabled-control tooltips
 
 - Show disabled explanations for **Every (minutes)**, **Repeat only until first success** and the file-notification polling override only as tooltips on the controls and their hoverable labels. Remove the inline help paragraphs and the ignored-interval aside from the notification-window summary.
 - Reuse the shared Traditional, Advanced and Synchronization Task editor controls and disabled styling. Remove unused hint creation/update code and the superseded label hook. Preserve all option dependencies, stale-event guards, saved values, notification windows and native schedule persistence.
 - Update the existing rendered-browser assertions for tooltip text, label hover targets, absent inline hints and clearing explanations when controls become applicable. Retain save, Host refresh, Undo, read-only and light/dark layout coverage.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **475 focused schedule browser checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.581-RC3**, build **20261123**. Keep database schema **2** and configuration version **1** unchanged.
 
-## v0.18.580-RC3 — 2026-11-23
+### v0.18.580-RC3 — 2026-11-23
 
-### Schedule option audit
+#### Schedule option audit
 
 - Match Progress documentation for **Repeat only until first success** in Traditional, Advanced and Synchronization Task editors: require at least one repeating time and disable the option when all Sources have file notifications enabled, including with forced polling selected. Explain the inactive state and retain its saved checked value.
 - Keep **Log failure if no files found during scheduled run** available with notifications. Preserve the forced-polling, Every (minutes), mixed/unknown Source, notification-window and overnight behavior introduced in the previous releases.
 - Consolidate schedule dependency refresh so Source edits, inline Host refresh and Undo update the interval and both dependent options together. Apply consistent permission/busy and stale-event guards to inactive schedule controls. Remove superseded helper wrappers and unused schedule help styling; reuse MAUI field-help and disabled-value styles.
 
-### Validation and release
+#### Validation and release
 
 - Extend production-browser regressions for first-success applicability, forced polling, preserved save values, no-files failure, one-time/multiple-time schedules, Source changes, Host refresh, Undo, read-only controls and light/dark layouts. Retain the complete persistence, editor and package checks.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **475 focused schedule browser checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
-- Advance application/release metadata and all seven Markdown release banners to **0.18.580-RC3**, build **20261123**. Database schema **2** and configuration version **1** remain unchanged; no migration or live settings rewrite is added.
 
-## v0.18.579-RC3 — 2026-11-23
+### v0.18.579-RC3 — 2026-11-23
 
-### Schedule polling option availability
+#### Schedule polling option availability
 
 - Disable **Poll for files even though file notifications are also enabled** when all Sources are confirmed to have notifications disabled or unsupported, or when a Task has no Sources. Reuse the shared Traditional, Advanced and Synchronization editor logic, including nested Advanced Sources and Sync Folder A/B.
 - Keep the option available for mixed tasks with a notifying Source; unknown metadata stays editable. Preserve existing checked values while inactive, reject stale checkbox events, and recompute availability after source/Host changes, Undo and reopen. Retain read-only and busy locks plus the existing Every (minutes), notification-window and overnight behavior.
 - Grey out the inactive option with the existing dependent-value styling and explain why it is unavailable. Follow [Progress Task Schedule documentation](https://docs.progress.com/bundle/moveit-automation-web-admin-help-2026/page/Task-Schedule.html): the option applies when a source Host has file notifications enabled, rather than merely supporting the feature.
 
-### Validation and release
+#### Validation and release
 
 - Extend the focused production-browser schedule suite to **238 checks**, covering unsupported Hosts, notification-capable Hosts with notifications off, mixed/unknown states, no Sources, read-only controls, retained values/save payloads, stale events and light/dark layouts. Retain the full existing editor and package regressions.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **238 focused schedule browser checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
 - Advance application/release metadata and all seven Markdown release banners to **0.18.579-RC3**, build **20261123**, and update scheduling/upgrade/testing guidance. Keep database schema **2** and configuration version **1**; no migration or live configuration rewrite is added.
 
-## v0.18.578-RC3 — 2026-11-23
+### v0.18.578-RC3 — 2026-11-23
 
-### Task schedule repeat intervals
+#### Task schedule repeat intervals
 
 - Apply the documented file-notification rule in the shared Traditional, Advanced and Synchronization Task editors. Every (minutes) is inactive only when all Sources are confirmed to use file notifications and the schedule's forced-polling option is off. Mixed, non-notifying, unsupported and unknown notification states remain editable.
 - Expose the actual Host UseNotif setting as read-only editor metadata, using the shared Host capability catalog for supported notification types. Include nested Advanced Source projections and Sync Folder A/B; do not infer enabled notifications from protocol support alone.
 - Grey out the inactive interval, explain why it is ignored, and describe the notification window in schedule summaries. Preserve the saved interval, Repeat/End Time, native schedule serialization and overnight handling. Recompute presentation after Source edits, Host refresh and Undo; preserve read-only and busy locks.
 
-### Validation and release
+#### Validation and release
 
 - Add Host metadata regressions and rendered schedule cases across all three editors, covering forced polling, mixed/unknown sources, one-time and overnight schedules, retained save values, stale input events, and read-only Tasks. Retain the complete editor, task persistence and package regressions.
 - Local compilation passed with zero warnings or errors; all **2,945 xUnit tests** and **115 focused production-browser schedule checks** passed. Use the release commit's Windows workflow for complete platform, package and editor validation.
 - Advance application/release metadata and all seven Markdown release banners to **0.18.578-RC3**, build **20261123**. Update scheduling and testing guidance with Progress documentation references. Keep database schema **2** and configuration version **1**; no task migration or live settings rewrite is required.
 
-## v0.18.577-RC3 — 2026-11-23
+### v0.18.577-RC3 — 2026-11-23
 
-### Backup restore scope
+#### Backup restore scope
 
 - Add explicit **Restore Scope** radio cards using MAUI's existing modal controls. Default to **MAUI only**, restoring appsettings.json and the backed-up SQLite database without selecting or importing MOVEit configuration. Retain the SQL Server database limitation and its visible explanation.
 - Offer **MAUI and selected MOVEit configurations** to reveal the existing environment selectors and require at least one selection. Disable this scope when the backup has no MOVEit exports, with explanatory text.
 - Clear native selections when returning to MAUI only and submit an empty environment list for that scope. Reset to MAUI only on reopening; preserve scope/selections after rejected requests and lock both scopes during restoration. Retain acknowledgement, typed confirmation, antiforgery, environment validation, pre-restore safety copy and controlled restart behavior.
 
-### Validation and release
+#### Validation and release
 
 - Extend the rendered Backup fixture for both scopes, stale selections, selection requirements, failed retries, pending locks, reopening, no-export backups, SQL Server guidance and light/dark responsive layouts. Add a service regression verifying that MAUI-only recovery delegates SQLite restoration and restores settings without authenticating to or importing MOVEit.
 - Local application/test compilation passed with zero warnings or errors; all **2,931 xUnit tests** and **87 rendered Backup browser checks** passed. Use the release commit's Windows workflow for complete platform/package validation.
 - Advance application/release metadata and all seven Markdown release banners to **0.18.577-RC3**, build **20261123**. Update restore usage, upgrade and testing guidance. Reuse the existing restore API/service and backup format; retain database schema **2** and configuration version **1**.
 
-## v0.18.576-RC3 — 2026-11-23
+### v0.18.576-RC3 — 2026-11-23
 
-### Backup progress and interrupted runs
+#### Backup progress and interrupted runs
 
 - Show In Progress, Complete, Partial, Failed and Interrupted states with phase or outcome details. Replace the ambiguous empty-contents label with preparation/no-data wording. Automatically refresh the visible Backup list every 3 seconds during a run and every 30 seconds otherwise; pause polling in hidden sections/tabs and while the restore dialog is open.
 - Copy MAUI configuration before exporting MOVEit. Record progress without making bookkeeping a prerequisite for a successful backup. Publish `backup.complete` only after the completion record is fully written; retain existing completion-based scheduling, missed-run recovery and incomplete-backup restore validation.
 - Log cancellation and recover tracked unfinished backups at startup. Remove empty interrupted folders only when they contain MAUI status files alone; preserve saved backup data, unrelated files and legacy folders. Keep Restore, Download and Remove unavailable for an active run in the list.
 
-### Validation and release
+#### Validation and release
 
 - Add lifecycle regressions for slow exports, cancellation, partial failure, status-write failure, restart recovery, legacy completion markers, temporary markers and manual/automatic creation. Extend the existing rendered Backup fixture for statuses, refresh timing and visibility/modal pauses; retain its restore and responsive light/dark checks.
 - Local application/test compilation passed without warnings; all **2,930 xUnit tests** and **59 rendered Backup browser checks** passed. Use the release commit's Windows workflow for complete platform/package validation.
 - Advance application and release metadata and all seven Markdown files to **0.18.576-RC3**, build **20261123**. Retain database schema **2**, configuration version **1**, existing backup compatibility and installation-owned settings/data. Update backup usage, upgrade and testing guidance.
 
-## v0.18.575-RC3 — 2026-11-21
+### v0.18.575-RC3 — 2026-11-21
 
-### Report dialogs
+#### Report dialogs
 
 - Remove the MAUI pills from all Edit Report Information panel headings and from the shared API Access panel used by Create and Edit.
 - Group Create Report details and Delivery and Schedule controls in the existing MAUI property cards. Use Edit's panel styling and place Time and Repeat in the same two-column field grid for recurring delivery, while retaining Create's Send Now option, recipient help, dates, weekly/monthly selections and independent API access.
 - Preserve field hooks, delivery visibility, request generation, link preparation, validation, pending locks and failed-save retry behavior. Update the existing rendered delivery fixture for the panel boundary and the Information layout fixture to expect Report identity without a source badge. Retain the identity alignment and source-badge checks for other object types.
 
-### Release and validation
+#### Release and validation
 
 - Advance application and release metadata plus all seven Markdown files to **0.18.575-RC3**, build **20261121**. Retain database schema **2** and configuration version **1**; preserve existing report data, schedules, API links and installation-owned configuration.
 - Local API Access and browser-fixture syntax checks pass. Use the current commit's Windows workflow for rendered light/dark Report dialogs, complete application tests and package validation.
 
-## v0.18.574-RC3 — 2026-11-20
+### v0.18.574-RC3 — 2026-11-20
 
-### Automatic Backup
+#### Automatic Backup
 
 - Preserve an advanced Backup due time when it becomes due after a missed run during an upgrade, restart or scheduling pause. Previously, the next scheduler poll could restore the original overdue time and repeatedly skip subsequent intervals without attempting a backup.
 - Keep normal completion-based intervals, successful manual backup timing, disabled scheduling, the existing missed-run policy and 15-minute retries after failed/incomplete attempts.
 - Add 15 deterministic scheduling regressions using the real Backup and System Job services across all supported frequencies. Cover state reloads, consecutive runs, another missed interval, manual completion, disabled backups and failure/warning retries. All new cases passed in focused local xUnit validation; the current commit's Windows workflow supplies full build/package/browser validation.
 
-### Release and documentation
+#### Release and documentation
 
-- Advance the application, assembly/file versions, release templates, upgrade target and current Markdown documentation to **0.18.574-RC3**. Retain build **20261120**, database schema **2** and configuration version **1**; existing installations do not require a new schema migration.
 - Document backup scheduling recovery after upgrades and the focused verification command. Preserve prior release history and native-integration guidance.
 
-## v0.18.573-RC3 — 2026-11-20
+### v0.18.573-RC3 — 2026-11-20
 
-### Reporting
+#### Reporting
 
 - Ignore an earlier queued Close event when the Report dialog is already open again, preserving the new opening's API state and pending link preparation. An actual close still clears the state. Add a deterministic regression for this event ordering.
 - Retain the Report environment readiness correction from 0.18.572: distinguish removed MOVEit environments from configured environments with missing Data Access Credentials, while preserving saved Reports, history and execution behavior.
 
-### Documentation
+#### Documentation
 
 - Add a five-step Visual Studio Quick Start near the beginning of README: prepare the writable checkout and missing empty settings file, select the https project profile, complete Initial Setup with SQLite, sign in and check the core pages. Keep IIS publishing separate from the minimum local run.
 - Review all seven Markdown files for 0.18.573-RC3, align local setup guidance, and clarify that MAUI-only editor use does not require the native Web Admin Integration components. The compatible COM API remains a separate prerequisite; the optional Local Groups Service has its own purpose and versioning.
 - Require native-editor integration reinstallation after every MOVEit Automation upgrade because the upgrade overwrites Tomcat. Document restoring the bridge, CSS/logo, trusted-origin list and script reference on every applicable node while keeping MOVEit's upgraded HTML.
 - Retain **0.18.573-RC3**, build **20261120**, database schema **2** and configuration version **1** for this documentation-only update. No application code, release JSON, project metadata or live `appsettings.json` changes are included.
 
-### Validation
+#### Validation
 
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/44793878452) passed for application commit `b48b79cbe085e419471606b4f276df2017667d1c`: Debug and Release each passed all **2,904 xUnit tests**, and Release passed the package and browser regression checks, including the rendered Report delivery/API flows.
 - Documentation checks cover relative links and anchors, Markdown code fences, the Quick Start against the launch profile and setup prerequisites, and unchanged application version/build/schema metadata. Historical release entries and the separately versioned integration asset revision are preserved.
 
-## v0.18.572-RC3 — 2026-11-20 (Report environment readiness)
+### v0.18.572-RC3 — 2026-11-20 (Report environment readiness)
 
 - Resolve Report readiness against the reloadable MOVEit connection catalog on each list request. Report missing Data Access Credentials only for environments that still have a configured connection; distinguish retained reports whose environment is no longer configured.
 - Reuse the existing Reports warning area with accurate headings and separate messages for removed connections and missing credentials, including mixed cases. Preserve report definitions, history, owner scoping, schedules, API access and execution behavior; never delete or reassign reports when a connection is removed.
 - Add removal/restoration, shared-environment connections, normalization/server-key fallback, owner-scope and empty-list regressions, plus production warning-rendering checks. Update installation/testing guidance and release metadata to 0.18.572-RC3, build 20261120. Database schema remains 2, configuration version remains 1 and live appsettings.json is unchanged.
 
-## v0.18.571-RC3 — 2026-11-20 (Report delivery validation)
+### v0.18.571-RC3 — 2026-11-20 (Report delivery validation)
 
 - Preserve the MOVEit time-zone context when saving Delivery None, so restoring One Time or Recurring delivery uses the original environment's time zone. Resolve missing legacy context only from a matching active environment. Extend the delivery-transition regression to send the same empty time-zone field as the Edit modal.
 - Update the JSON-search Report integration fixture for the shared Create save guard and control-lock dependencies, and retain its completed-snapshot and unsupported saved-search checks for None. The new rendered Create/Edit reporting checks passed in 0.18.570; the integration fixture needed this adjustment for its extracted production handler.
-- Increment release metadata to 0.18.571-RC3, build 20261120. Retain the reporting UI/API changes from 0.18.570; database schema remains 2, configuration version remains 1 and live appsettings.json is unchanged.
 
-## v0.18.570-RC3 — 2026-11-20 (Report delivery and API access)
+### v0.18.570-RC3 — 2026-11-20 (Report delivery and API access)
 
 - Move Create Report's Delivery dropdown immediately below Description and add None. Hide recipients, scheduling controls and SMTP warnings for None, and save the grid definition without an email schedule or next run.
 - Reuse one API Access partial and control component in Create and Edit Report Information. Prepare/copy/regenerate new links before Save and activate the exact URL only when the report and share are committed together. Bind creation drafts to the account/environment and preserve existing report/revision guards.
@@ -218,24 +287,24 @@
 - Allow existing reports to switch between None and email delivery; retain scheduled-email, owner, source, permission and stored-credential requirements. Carry None through export/import without exporting API links. Preserve shared MAUI styling and lock Create controls during Save for duplicate prevention and retry.
 - Add service/SQLite and rendered browser coverage for delivery changes, drafts, validation, failure/retry, fresh API CSV, import/export and responsive layouts. Update existing documentation and increment release metadata to 0.18.570-RC3, build 20261120. Database schema remains 2, configuration version remains 1 and live appsettings.json is unchanged.
 
-## v0.18.569-RC3 — 2026-11-19 (Metadata List blank option)
+### v0.18.569-RC3 — 2026-11-19 (Metadata List blank option)
 
 - Render a blank first option in List metadata dropdowns across information dialogs and MAUI editors, so optional List values can be cleared without adding an empty entry to the configured possible values.
 - Preserve configured choice order, saved selections, existing required-field checks and Boolean dropdown behavior. No database or configuration schema change is required.
 - Update release metadata to 0.18.569-RC3, build 20261119. Database schema remains 2, configuration version remains 1 and live appsettings.json is unchanged.
 
-## v0.18.568-RC3 — 2026-11-19 (ReportingAPI IIS documentation)
+### v0.18.568-RC3 — 2026-11-19 (ReportingAPI IIS documentation)
 
 - Add the api/reports IIS permission requirements to the Installation guide: Anonymous Authentication with application-pool identity, Windows Authentication disabled, HTTPS and no required client certificate.
 - Include a route-scoped web.config example, virtual-application path guidance, inherited URL Authorization/locked-section handling, existing NTFS permissions and an anonymous-browser verification step. Preserve the separate Local Groups agent certificate requirements.
 - Update release version metadata to 0.18.568-RC3, build 20261119. Application behavior, database schema 2, configuration version 1 and live appsettings.json are unchanged.
 
-## v0.18.567-RC3 — 2026-11-19 (ReportingAPI branch review validation)
+### v0.18.567-RC3 — 2026-11-19 (ReportingAPI branch review validation)
 
 - Normalize the Report Save regression fixture's source line endings before extracting the production handler. Exercise both LF and CRLF input so the same assertions run on Linux and Windows.
 - Retain the review corrections from 0.18.566 and increment release metadata. Application behavior, database schema 2 and configuration version 1 are unchanged by this test portability correction.
 
-## v0.18.566-RC3 — 2026-11-19 (ReportingAPI branch review)
+### v0.18.566-RC3 — 2026-11-19 (ReportingAPI branch review)
 
 - Review the ReportingAPI branch against master across shared CSV access, link persistence and revision handling, JSON ANY/NONE searches, Task Run Tags, username display, metadata ordering and release documentation.
 - Fix the existing Report edit Save handler's use of event.currentTarget after awaiting a request. Restore the original control states after success or failure, preserve form values for retry, and lock fields/API controls/Close while saving to prevent duplicate or conflicting submissions.
@@ -244,50 +313,50 @@
 - Correct stale schema-1/no-migration upgrade statements, document the direct 0.18.557/schema-1 upgrade path, restore installation protection/upgrading anchors to the deployment section, and label retained Reporting API design notes as historical. Update existing testing guidance and release versions; add no Markdown files.
 - Database schema remains 2 and configuration version remains 1. Live appsettings.json is unchanged; release template/custom files change only for version 0.18.566-RC3, build 20261119.
 
-## v0.18.565-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.565-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Match the Metadata ordering mockup with outlined MAUI secondary buttons, blue borders and centered 22px SVG arrows. Use 40px-wide, 36px-high controls aligned with Remove, visible disabled states and responsive wrapping.
 - Apply the presentation to existing and newly added fields. Preserve ordering, Tags protection and Save Changes / Discard Changes behavior. Extend the existing light/dark browser checks to verify button dimensions, borders and icon size.
 
-## v0.18.564-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.564-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Add compact up/down controls beside Remove in Configuration > Settings > Metadata, using the existing Grid Definitions button styling. Reorder saved and new fields independently for each resource, disable boundary arrows and retain focus on the moved field.
 - Reuse the ordered field list and existing Save Changes / Discard Changes workflow. Reverting to the saved order clears the dirty state. Lock reorder controls during a save and retain pending order after failure.
 - Allow MAUI-managed Tags to move while keeping its definition and removal protected. Information dialogs, MAUI editor metadata sections and metadata Excel exports follow the saved field order; stable field names preserve value associations. No database or configuration schema change is required.
 - Add a local browser regression for resource isolation, boundaries, managed Tags, focus, add/remove, save/failure/discard and responsive light/dark layouts. Update metadata usage and acceptance guidance; increment release metadata to 0.18.564-RC3, build 20261119.
 
-## v0.18.563-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.563-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Add Tags as an optional Task Run grid column, available in Grid Settings and Configuration > Grid Definitions for existing installations as well as new ones. Preserve default columns and use the existing tag pills, filters, sorting and layout.
 - Read current task Tags from the configured Tags metadata field using distinct Task IDs within the active/background MOVEit environment. Apply the values to regular batches and dashboard drill-downs; missing metadata is blank. No per-run MOVEit metadata calls or historical tag snapshots are introduced.
 - Carry Tags through Fetch Next/All, Refresh Now, CSV/Print, saved and scheduled Reports, and Reporting API generation. Failed metadata reads cannot become successful untagged report results.
 - Add coverage for optional-column compatibility, batched/scoped lookup, refreshed Tags, custom field names, empty/missing metadata, multiple report batches, filters/search/scope, CSV/email/API output and client append/refresh behavior. Update usage and validation documentation. Database schema remains 2 and configuration remains 1.
 
-## v0.18.562-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.562-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Display MOVEit usernames in lowercase in Configuration > Security > MAUI Users, including existing users and new entries. Scope the formatting to that panel's username fields; retain stored values, identity normalization, role handling and existing layouts.
 
-## v0.18.561-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.561-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Suggest `report.csv` for Reporting API CSV responses. Use an explicit inline disposition for the default route and `?download=false`, and an attachment named `report.csv` for `?download=true`.
 - Preserve the public route, UTF-8 `text/csv` media type, CSV bytes, cache, link management and authorization behavior. Document that inline processing follows the browser's CSV handling and can still result in a download.
 - Extend the real HTTP regressions at root and IIS application paths to check disposition, filename, media type and identical cached content across modes. Database schema remains 2 and configuration remains 1.
 
-## v0.18.560-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.560-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Prepare the Report URL as soon as API Access is enabled in Edit Report Information. Enable Copy Link and Regenerate Link before Save, using the existing controls, spinner and status feedback.
 - Activate the exact prepared URL only when Save Report succeeds. Bind the protected draft to the Report and current sharing revision without writing sharing state during preparation. Closing without saving discards the draft; failed saves do not activate it.
 - Keep existing active-link regeneration immediate after confirmation. Preserve saved Report behavior, the public CSV route, API execution and Tasks JSON collection queries. Database schema remains 2 and configuration remains 1.
 - Add HTTP/service and dialog regressions for pre-save copy/regeneration, exact-URL activation, failed Save/retry, discard, tampering, cross-Report/stale drafts, active links, IIS paths and stale modal responses. Update reporting setup and security guidance.
 
-## v0.18.559-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.559-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Add collection-scoped `ANY(collection, conditions)` and `NONE(collection, conditions)` to the Tasks grid's existing `JSON:` search. Conditions inside a function must match the same item; outer AND/OR precedence and existing unscoped query behavior are preserved.
 - Find Tasks without a failure Email Next Action using `JSON:NONE(NextActions.NextAction[*], Type=Email AND DoIfFailure=1)`. Include missing/empty action collections and handle native singleton/array representations without combining flags from separate actions.
 - Reuse the current read-only projected values, bounded definition reads, page cache and native grid feedback. Preserve Host/JSON Editor search syntax, all page controls, saved Report policy and existing Reporting API functionality. Database schema remains 2 and configuration version remains 1.
 - Add collection-matcher, grid-lifecycle and light/dark browser regressions for mixed actions, absence, singleton shape, paths, quoting, validation, cached results, refresh, column filters, counts, Report snapshots and failure safety. Document the supported queries in README and the testing guide.
 
-## v0.18.558-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.558-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Implement anonymous shared CSV access through `/api/reports/{reportGuid}/csv`, with optional `?download=true`. The external GUID resolves an enabled internal share associated with the saved Report.
 - Add API Access to Edit Report Information using MAUI's existing cards, switch, textbox, buttons, feedback, and confirmation dialog. Save Report enables or disables sharing. Copy Link and Regenerate Link manage its saved URL.
@@ -297,13 +366,13 @@
 - Add real HTTP, virtual-application, owner access, regeneration, in-flight revocation, CSV, retry, empty-result, and schema-preservation regressions, plus the existing-page link-control checks.
 - Consolidate the Reporting API design into this changelog and remove the standalone design file.
 
-### Reporting API design baseline
+#### Reporting API design baseline
 
 The following historical proposal was recorded during 0.18.557, which did not include a working Reporting API or schema 2. Implementation began in 0.18.558. These retained design notes are not the current setup guide; the release entries above, [README](README.md) and [Installation guide](INSTALLATION.md#shared-reporting-api) describe delivered behavior.
 
 MAUI will expose selected saved reports through a shared URL that returns CSV. A person or application possessing the URL can retrieve that report's data without a MOVEit sign-in. Report owners and MAUI administrators manage sharing through the existing Reports workspace.
 
-#### Public endpoint
+##### Public endpoint
 
 ```http
 GET /api/reports/{reportGuid}/csv
@@ -334,7 +403,7 @@ The controller should handle malformed GUIDs explicitly so conventional MVC rout
 
 Response metadata should include the generation timestamp, report definition revision, result row count, source retrieval limit, and whether that limit was reached. Use response headers for this information.
 
-#### Report management controls
+##### Report management controls
 
 Add an **API Access** section within **Edit Report Information** in both All Reports and My Reports.
 
@@ -360,7 +429,7 @@ Hide the URL and link actions when API access is disabled. A failed save retains
 
 Current report enablement controls the email schedule. Keep the API access switch independent so a completed one-time email schedule can still have a working data link. Make both states clear in the modal. Changing the saved columns or filters changes future API output and invalidates cached data.
 
-#### Internal share state
+##### Internal share state
 
 Use a dedicated share record associated with the saved report. The initial design calls for an `OutboundReportApiShares` table in the MAUI metadata database.
 
@@ -383,7 +452,7 @@ Existing reports begin with sharing disabled. Report deletion removes its share 
 
 Implement the additive table through MAUI's versioned upgrade framework for SQLite and SQL Server. The persistence milestone includes the cumulative manifest update, fresh installation, existing-database upgrade, backup/restore, and rollback handling. Restored application/database backups can restore previously active links, so document regeneration after a recovery that affects sharing state.
 
-#### Reuse the existing reporting pipeline
+##### Reuse the existing reporting pipeline
 
 Reuse saved report loading, source normalization, current source authorization, background MOVEit sessions, and Data Access Credentials from the report's environment.
 
@@ -395,7 +464,7 @@ Extract a shared CSV writer from `OutboundReportEmailService`. Preserve the curr
 
 For the first implementation, API cells follow the saved report's current column labels and displayed values. Document this contract, including date, duration, and size formatting. Machine-specific typed values can be introduced as an explicitly versioned format.
 
-#### Loading limits and request handling
+##### Loading limits and request handling
 
 Records generation currently retrieves up to 10,000 source rows before local saved filters are applied. Carry the source row count and limit information through generation so API clients can see when retrieval reached the ceiling, including when the final filtered result is small.
 
@@ -407,7 +476,7 @@ Bound cache memory and global generation concurrency. Concurrent callers should 
 
 Use request cancellation and a bounded generation timeout. Acquire concurrency slots before MOVEit reads and release them on success, failure, or cancellation. Sharing persistence and revision checks must work across application restarts. Document the cache/concurrency assumptions for a single IIS application instance and evaluate coordination before supporting multiple active MAUI instances.
 
-#### HTTP and application integration
+##### HTTP and application integration
 
 Apply the anonymous access exception to the exact CSV endpoint. Keep the fallback authorization policy and existing management routes active.
 
@@ -419,7 +488,7 @@ Return generic public errors with a correlation identifier. Detailed server logs
 
 Record API generation success/failure with zero email recipients through the existing report history mechanism without advancing the email schedule. Record cache-hit access through application audit logging, with internal report ID and request metadata. Link-based access provides request information rather than a verified person identity.
 
-#### Implementation sequence
+##### Implementation sequence
 
 1. Extract reusable generation and CSV formatting, with regressions for existing email behavior.
 2. Add share persistence, provider migrations, owner/admin management endpoints, and atomic disable/regenerate operations.
@@ -429,7 +498,7 @@ Record API generation success/failure with zero email recipients through the exi
 
 The first delivery uses existing saved reports. An API-only report creation flow, retained historical CSV results, and background run/download endpoints are later extensions.
 
-#### Acceptance coverage
+##### Acceptance coverage
 
 - Existing Run Now, scheduled email, recipients, attachment format, history, report import/export, and schedule calculations.
 - Opt-in sharing, owner/admin authorization, unauthorized management attempts, malformed identifiers, and normal report IDs supplied to the shared route.
@@ -439,100 +508,100 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Missing Data Access Credentials, SMTP independence, setup/upgrade state, IIS application paths, source limits, cancellation, throttling, and timeout recovery.
 - SQLite and SQL Server installation/upgrade, complete Windows Debug and Release builds, packaging checks, and the existing browser regression suite.
 
-## v0.18.557-RC3 — 2026-11-19 (ReportingAPI branch)
+### v0.18.557-RC3 — 2026-11-19 (ReportingAPI branch)
 
 - Begin the Reporting API design for shared CSV access through `/api/reports/{reportGuid}/csv`, including report controls, persistence, and implementation coverage.
 
-## v0.18.556-RC3 — 2026-11-17
+### v0.18.556-RC3 — 2026-11-17
 
 - Merge the User Management branch into master, including the optional Windows service, Task Run Resource Group column, and shared Records fetch controls.
 
-## v0.18.555-RC3 — 2026-11-17 (feature branch)
+### v0.18.555-RC3 — 2026-11-17 (feature branch)
 
 - Group Next and All under a shared Fetch label in Records, next to the loaded row count and limit.
 
-## v0.18.554-RC3 — 2026-11-16 (feature branch)
+### v0.18.554-RC3 — 2026-11-16 (feature branch)
 
 - Use a chevron with the batch count for Fetch Next and a layers icon for Fetch All in Records. Show the same footer loading status for both actions.
 
-## v0.18.553-RC3 — 2026-11-16 (feature branch)
+### v0.18.553-RC3 — 2026-11-16 (feature branch)
 
 - Place the Resource UNC field below the description in the UNC Share card in the New Host dialog.
 
-## v0.18.551-RC3 — 2026-11-16 (feature branch)
+### v0.18.551-RC3 — 2026-11-16 (feature branch)
 
 - Restore Initial Setup for clean source checkouts and keep the default HTTPS launch profile on localhost.
 - Fail Task Run reports that depend on a Resource Group filter when the group inventory cannot be loaded.
 - Correct the bundled Local Groups Service instructions and update Records validation guidance.
 
-## v0.18.549-RC3 — 2026-11-16 (feature branch)
+### v0.18.549-RC3 — 2026-11-16 (feature branch)
 
 - Use the Task Run Fetch Next, Fetch All, and refresh behavior in File Activity and Audit.
 
-## v0.18.548-RC3 — 2026-11-15 (feature branch)
+### v0.18.548-RC3 — 2026-11-15 (feature branch)
 
 - Update the existing MOVEit connection regression test for the Task Run refresh changes.
 
-## v0.18.547-RC3 — 2026-11-15 (feature branch)
+### v0.18.547-RC3 — 2026-11-15 (feature branch)
 
 - Append older batches in Task Run and add Fetch All with footer progress. Automatic refresh merges recent runs, and Refresh Now reloads the loaded range.
 - Change the Run Report modal's Cancel button to Close when the queue finishes.
 
-## v0.18.546-RC3 — 2026-11-15 (feature branch)
+### v0.18.546-RC3 — 2026-11-15 (feature branch)
 
 - Add the optional Resource Group column to Task Run. Use the existing column filter to find runs by the task's current Resource Group assignments.
 
-## v0.18.544-RC3 — 2026-11-10 (feature branch)
+### v0.18.544-RC3 — 2026-11-10 (feature branch)
 
 - Keep the Task Notifications Add form steady during setup. Show the existing notification selector only for Update or Remove, with loading feedback inside the dropdown.
 - Build Copy Between Environments report and recovery paths from a validated operation GUID. Reject malformed IDs before file access and preserve existing journal filenames, ownership checks and retention. [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/43234065994) passed.
 - Document the optional MOVEit User Management service under `IntegrationAssets\MOVEitUserManagement`, including path-scoped IIS authentication, client-certificate negotiation, trust in both directions, service installation and connectivity checks. See [Installation](INSTALLATION.md#13-optional-moveit-user-management).
 
-## v0.18.543-RC3 — 2026-11-09 (feature branch)
+### v0.18.543-RC3 — 2026-11-09 (feature branch)
 
 - Split Task Notifications into Add, Update, and Remove. Add requires recipients and always creates a notification. Bulk Update changes only matching notifications and can preserve each notification's recipients.
 - Serialize Task Editor opens while the previous checkout is being released so a competing open cannot replace a clone's checkout before its first Save.
 
-## v0.18.542-RC3 — 2026-11-09 (feature branch)
+### v0.18.542-RC3 — 2026-11-09 (feature branch)
 
 - Default new Send Email actions to the only available SMTP Host in the Traditional, Synchronization, and Advanced task editors.
 - Show two rows in the Edit Resource Group description field.
 
-## v0.18.541-RC3 — 2026-11-09 (feature branch)
+### v0.18.541-RC3 — 2026-11-09 (feature branch)
 
 - Support case-insensitive `AND` and `OR` between comparisons in the Tasks grid's `JSON:` search. Evaluate `AND` before `OR` and match each condition within the same task.
 
-## v0.18.540-RC3 — 2026-11-08 (feature branch)
+### v0.18.540-RC3 — 2026-11-08 (feature branch)
 
 - Enable unscheduled tasks from both the Tasks row menu and Bulk Actions, consistent with the task editor. The grid still blocks enabling incomplete tasks.
 
-## v0.18.539-RC3 — 2026-11-07 (feature branch)
+### v0.18.539-RC3 — 2026-11-07 (feature branch)
 
 - Show a card-level MAUI spinner during the initial Local Groups load and Reload Groups. Retry a temporary failure up to three times and offer a manual reload if all attempts fail.
 - Retire unanswered inventory reads so they cannot block later requests. Require an inventory reload to reconcile an uncertain write.
 - Preserve group errors when the Add Users or Groups modal closes and keep table resizing stable when the panels reappear.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42387138915) passed Debug and Release builds and tests, including 195 User Management browser checks.
 
-## v0.18.538-RC3 — 2026-11-07 (feature branch)
+### v0.18.538-RC3 — 2026-11-07 (feature branch)
 
 - Keep the selected group visible while Find searches for accounts in the Add Users or Groups modal.
 - Show search and membership update progress in the modal footer, including while MAUI verifies the updated membership.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42379531694) passed Debug and Release builds and tests, including 184 User Management browser checks.
 
-## v0.18.537-RC3 — 2026-11-07 (feature branch)
+### v0.18.537-RC3 — 2026-11-07 (feature branch)
 
 - Open the account picker in the Add Users or Groups modal from Members. Close the modal on success and show failures in its footer.
 - Scroll the Local Groups and Members tables after 14 groups and 10 members respectively.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42377567736) passed Debug and Release builds and tests, including 171 User Management browser checks.
 
-## v0.18.536-RC3 — 2026-11-07 (feature branch)
+### v0.18.536-RC3 — 2026-11-07 (feature branch)
 
 - Separate Members from Add User or Group with a divider and add space above Add Member.
 - Show No members and No results in full-width table rows so both tables retain their borders and headers when empty.
 - Point the installation guide to the corrected 1.0.6 service source package.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42344509526) passed for source commit `9a55fd4029de8bc2b9c17da7f95374493f68d999`. Both configurations passed all 2,838 xUnit tests. The 153 User Management browser checks, 3,152 Task Editor checks, and package and isolation checks passed. Reviewed the spacing and empty row in the Edge screenshots.
 
-## v0.18.535-RC3 — 2026-11-07 (feature branch)
+### v0.18.535-RC3 — 2026-11-07 (feature branch)
 
 - Confirm member removal in the standard MAUI modal and right-align the Remove buttons. The modal shows service errors in its footer.
 - Show Find matches in a persistent table with checkboxes and a bottom-right Add Member button. Apply selected accounts in order and read the group after each change. Stop on a failure and retain the remaining selections.
@@ -540,14 +609,14 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Document the 1.0.5 service update and its certificate troubleshooting and outage logging behavior.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42342659600) passed for source commit `79963fbb8ad15ff50347a3b01d26dba8fc279954`. Debug and Release each passed all 2,838 xUnit tests, 153 User Management browser checks, 3,152 Task editor checks, and the package and isolation checks. Release built with zero warnings or errors. Reviewed the removal modal, selected results, and narrow dark layout.
 
-## v0.18.534-RC3 — 2026-11-06 (feature branch)
+### v0.18.534-RC3 — 2026-11-06 (feature branch)
 
 - Remove the endpoint browsing note from the MOVEit User Management settings card.
 - When the Windows Service returns the older domain-only membership error, identify the Automation computer and direct the administrator to update and restart the service. Other membership failures retain their original message.
 - Document how to update the executable registered with Windows while retaining the service settings.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42338502154) passed for source commit `25d0dee3955a389311ad6bc505538dd7be2e065a`. Debug and Release passed all 2,838 xUnit tests in each configuration, 129 User Management browser checks, 3,152 Task editor checks, and the package and build isolation checks. Release built with zero warnings or errors. Reviewed the rendered settings card.
 
-## v0.18.533-RC3 — 2026-11-06 (feature branch)
+### v0.18.533-RC3 — 2026-11-06 (feature branch)
 
 - Separate the inline group list and properties with bordered panels. Place New Group beside the filter and use plain text for group names. Hide protected groups and remove the SID field, Cancel Changes button and connection success notice. Align Save Description to the right.
 - Load groups automatically on first opening Security. Use Reload Groups for subsequent reads. Center the loading spinner in the properties panel and discard responses from superseded settings registrations.
@@ -555,7 +624,7 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Add local user and group lookup alongside domain lookup using protocol 1. The separate service 1.0.4 source package includes the membership changes. Windows applies its account type and nesting rules.
 - [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42336446446) passed for source commit `414fedce0eea4d6229ba29e1a499f467403c898f`. Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. All 2,833 xUnit tests passed in each configuration, along with 129 User Management browser checks, 3,152 Task editor checks, the existing package and browser suite, and all 20 build isolation probes. Reviewed the light and dark screenshots, including the centered spinner and narrow layout. The separate service package passed static checks.
 
-## v0.18.532-RC3 — 2026-11-06 (feature branch)
+### v0.18.532-RC3 — 2026-11-06 (feature branch)
 
 - Configure Kestrel HTTPS listeners, including the Visual Studio HTTPS profile, to request optional client certificates during the TLS handshake. Browser access remains available without a certificate; service poll/result actions retain their enrolled-certificate, trust/purpose/revocation and HTTPS requirements. No added setting, listener, hostname or service dependency.
 - Add a static, anonymous GET response at the agent base URL so a browser reachability check returns endpoint information instead of a login redirect or 404. It does not expose enrollment, computer, configuration or connection status and does not authorize service operations.
@@ -563,7 +632,7 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Add real Kestrel/TLS 1.2 regression coverage for optional certificate transmission, browser login, static information at root/virtual paths and certificate-only POST challenges. Test certificate pins are confined to the fixture; production validation is unchanged.
 - Validation: [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42327516053) passed for application/test commit `40cb4c992301c385434aebbc0dadfd9f200f131a`. Visual Studio rebuilt both projects in Debug; Release built with zero warnings/errors. All **2,833 xUnit tests in each configuration** passed, including actual TLS 1.2 certificate-transmission, anonymous-info, cookie-isolation and POST-challenge tests at root and `/MAUI` paths. **98 User Management browser checks**, **3,152 Task editor checks**, the existing browser/package suite and all 20 retained isolation probes passed. Reviewed the updated Settings screenshot. Live service/PKI/IIS/native acceptance remains separate. This result-recording follow-up changes documentation only.
 
-## v0.18.531-RC3 — 2026-11-06 (feature branch)
+### v0.18.531-RC3 — 2026-11-06 (feature branch)
 
 - Reduce MOVEit User Management setup to the feature toggle and a client-certificate SHA-256 association for each managed Automation server. Remove the Agent HTTPS Host and manually entered Windows computer name from controls, settings models and validation.
 - Learn the computer name from authenticated service polls, display it in the Security card, and preserve certificate/connection binding, command targeting, duplicate result handling and deletion safeguards. Reject a different computer while a command is outstanding.
@@ -571,7 +640,7 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Reduce the separate Windows Service configuration to broker URL and certificate SHA-256; keep polling timing internal and SCM-only install/uninstall scripts. Update the optional installation guide and service source package. No additional solution project or schema change.
 - Validation: [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42324592947) passed for application/test commit `a796c727a62ce3ad51fc2e85122b4e9d1dc74d07`. Visual Studio rebuilt both projects in Debug; Release built with zero warnings/errors; **2,831 xUnit tests in each configuration**, **98 User Management browser checks**, **3,152 Task editor checks** and all existing browser/package checks passed. All 20 isolation probes remained present and excluded. Screenshots were reviewed. The separate service package passed static/source/package checks; its Windows compilation, SCM/native and live IIS/directory testing remain separate. This result-recording follow-up changes documentation only.
 
-## v0.18.530-RC3 — 2026-11-06 (feature branch)
+### v0.18.530-RC3 — 2026-11-06 (feature branch)
 
 - Simplify the separately delivered Windows Service deployment scripts: register the EXE from the current working folder with SCM, and deregister only. Update the optional installation instructions for manual configuration/startup and retain all files during deregistration. The service source/protocol and MAUI application code are unchanged.
 - Follow-up: classify a truncated/invalid JSON reply, an HTML success response or a null success acknowledgement after a group write as an uncertain outcome. Keep the entered values, block another write until refresh, and verify the saved state without resending the write. Failed directory reads remain retryable. The follow-up passed the Windows validation linked below.
@@ -582,7 +651,7 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Recheck MAUI/MOVEit administrator permissions at dispatch; protect default/reserved groups and check all current Resource Group ACL references before deletion. Preserve issued command IDs, compact durable outcomes, post-recycle expiry-only reconciliation and duplicate result acknowledgement. Remove expired receipt files during continuous operation and release completed in-memory authorization/read contexts.
 - Retain existing settings save/revision behavior, native editor/import flows and held-feature exclusions. Update optional installation instructions; no database/configuration schema change. Keep the separately delivered service and live deployment acceptance checks distinct from this branch's automated validation.
 
-## v0.18.529-RC3 — 2026-11-05
+### v0.18.529-RC3 — 2026-11-05
 
 - Validation: [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42122499166) passed for application/test commit `b2b53326d0f47132110f1ecd1da4f6fa5aa60734`: Visual Studio rebuilt both projects in Debug; Release built with zero warnings/errors; all 2,784 xUnit tests passed in each configuration; all browser and package checks passed, including 3,152 Task editor checks. All 20 isolation probes remained on disk and excluded. The Release job passed on retry after a test-browser shutdown failure following successful Host Rename assertions. This result-recording follow-up changes documentation only; no live MOVEit validation is claimed.
 - Correct built-in Script Configure/Edit routing to use an existing Process or Task parameter, including Process entries already stored on Traditional Tasks. Display the stored source and nonsecure value; keep secure values suppressed. Task Parameters continues to list Task-scoped entries only.
@@ -591,35 +660,19 @@ The first delivery uses existing saved reports. An API-only report creation flow
 - Keep the Advanced Script Description column readable beside the compact Process override action, with an explicit tooltip/accessibility label and width/header regressions at 1920 and 1366 pixels.
 - Extend production-modal browser coverage for Traditional and Advanced scope routing, inherited overrides, secure/blank values, Global lookup failures, literal text rendering and stale replies. Add controller coverage for secure suppression, session expiry and native read failures.
 
-## v0.18.528-RC3 — 2026-11-05
+### v0.18.528-RC3 — 2026-11-05
 
 - Validation: [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42072156374) passed for source/workflow commit `37da63d2e34fbc2da88a408963b1177dce1a3e7e`: Visual Studio rebuilt both projects in Debug, Release built with zero warnings/errors, all 2,775 xUnit tests passed in each configuration, and the full Release browser/package suites passed. Isolation checks confirmed all 20 probes remained on disk, were excluded from the DLL/packages, and MAUI's assembly metadata remained intact. This result-recording follow-up changes documentation only.
 - Exclude separate Tools/test trees and nested bin/obj output from application defaults, with a final separate-project source check before compilation. Preserve MAUI's own SDK-generated assembly/version/framework metadata. This addresses CS0579 when a reused source folder contains earlier User Management build output and the downstream CS0006 in the test project.
 - Keep the held User Management implementation, Razor views, tests, integration assets and web assets excluded on master if old files remain locally. No feature implementation or additional project is merged.
 - Add a permanent Windows regression that leaves synthetic source, duplicate assembly attributes, resources and assets in those folders during Visual Studio Debug rebuilds and Release builds/publishing. Verify the probe files remain present, cannot enter either application/package, and do not suppress MAUI's assembly version. Run the existing tests in both configurations and retain the full Release browser/package gate. No runtime import behavior, database schema or configuration version change.
 
-## v0.18.527-RC3 — 2026-11-05
+### v0.18.527-RC3 — 2026-11-05
 
 - Validation: [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42062107710) passed for application/test commit `05c44ed2bb5ccaf6104f330752059157cf8f2ae6`: zero build warnings/errors, all 2,775 xUnit tests (including 21 new retry cases), package/publish checks and all registered Node/Edge suites, including both updated import UI regressions. This result-recording follow-up changes documentation only. No live MOVEit testing is claimed.
 - Hide the full Task/Host CSV/XLSX footer progress control, including its text, after each import batch finishes. Keep completion feedback and results visible; paging or returning to spreadsheet mode cannot restore completed progress. Apply the shared hidden-state style to both importers.
 - Opt Task/Host spreadsheet row imports into one silent retry of a MOVEit HTTP request that returns status 500. Recreate the same request and payload once, then surface any second failure through the existing error/result handling. Retry the failed HTTP request rather than replaying the row, so later verification, checkout cleanup, metadata or connection-test failures cannot repeat an earlier successful write. Other status codes, transport failures, ordinary editors and unrelated MOVEit operations keep their existing behavior.
 - Add real REST-client retry/cancellation/payload/readback regressions and completed-progress checks in both import UI suites. Changes are limited to the existing import workflows. Database/configuration versions remain 1; RestartRequired remains false.
-
-## RC3 release overview
-
-RC3 builds on the RC2 Task/Host/resource editors, permissions, shared Browse and Copy To baseline. Late RC2 added MOVEit Settings and Lockouts; RC3 organizes those controls and refines the existing workflows. Current application identity is **0.18.544-RC3, build 20261110**, with database/configuration versions **1 / 1**.
-
-- Editor preferences are in **Configuration > Settings > Editors**; Resource Group folder creation is in **General > Folders**. Task JSON Editor and Copy Between Environments are under Experimental and off by default.
-- MOVEit 2026.0 / native engine 18.0 adds version-gated OneDrive Hosts and S3 AWS Config File/EC2 IMDS authentication. Shared version checks cover controls, REST operations and Copy To destinations. SharePoint App Access and Google OAuth use the supplied Test Host/Browse contracts.
-- Mixed Automation 2025.x/2026.x environments require COM API 18.x or a later compatible client on the MAUI host. Backward compatibility with 2025.x is described as observed so far, not guaranteed; validate retained COM workflows for each environment.
-- Build/publish validation checks the DLL, release template and upgrade manifest as one package. Preserve live appsettings.json/Data, replace matching release files together and verify the deployed package to catch mixed-file IIS startup failures.
-- Current workflows include MAUI MOVEit Settings/Lockouts, consistent editor action feedback, on-demand Task filename search, in-process IIS hosting and the configurable Keep Alive worker. Keep Alive cannot start a stopped application; IIS startup/preload remains necessary.
-- Checkout messages use MOVEit's response. Administrator overrides are confirmed, retained edits require manual Save, and failed requests do not create a separate user-facing lock state. The current release manifest does not force an additional upgrade restart; startup-sensitive configuration still can.
-- The candidate remains pre-release. Historical CI records apply only to their recorded commits; the current build/test status and remaining live MOVEit acceptance are recorded in [TESTING](TESTING.md#current-validation).
-
-**Read by topic:** [RC3 history](#rc3-version-history) · [Shared implementation](#shared-crud-and-integration-reference) · [RC2 overview](#rc2-release-overview) · [RC2 history](#rc2-version-history) · [RC1 history](#rc1-development-history) · [Validation history](#validation-history).
-
-## RC3 version history
 
 ### 0.18.523 RC3 — Build 20261103
 
@@ -2659,6 +2712,7 @@ Historical Windows CI identities consolidated from TESTING.md during RC2 cleanup
 [Windows CI 39715786974](https://github.com/marcrdavis/MAUI-RC2/actions/runs/39715786974) passed for application/test commit `44e757c4cdc0627954e614d3d622ec4408e98a71` (**0.17.468 RC2, Build 20261022**): zero build warnings/errors, **2,210 xUnit tests passed with none failed/skipped**, all registered Node/Edge suites passed, including **63 MOVEit Settings checks**, **8,301 Host layout checks** and **2,368 Task layout checks**. New real MVC/HTTP tests deliberately leave editor options unbound to reproduce production startup, then enable the live preference, load populated Logging values, save changes, and disable access again in the same running host at both root and `/maui`. Administrator, antiforgery and method restrictions are retained.
 
 [Windows CI 39713972081](https://github.com/marcrdavis/MAUI-RC2/actions/runs/39713972081) passed for application/test commit `dbecede8b709030d1accbb8199371f2eb2bc2ac3` (**0.17.467 RC2, Build 20261022**): Release build/publish with zero warnings/errors; **2,207 xUnit tests passed, zero failed/skipped**; **63 rendered MOVEit Settings checks**; all existing Node/Edge suites passed, including **8,301 Host layout checks**. The new suites include JSON casing/long-value round trips, preservation of other Globals sections, native PUT retaining or releasing checkout, rejected readback ownership, conflict and uncertain-response handling, independent cleanup cancellation, saved preference routing, directory browsing, dirty/discard behavior and layout at 1920/1000/800/600 widths in both themes. Modal images were visually reviewed. Native Globals endpoint acceptance remains a live test.
+
 
 
 

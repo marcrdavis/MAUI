@@ -1401,7 +1401,7 @@
             let root = { name: '', id: '', kind: '' };
             const rootItem = item => ['Bucket', 'Container', 'DocumentLibrary'].includes(item?.nativeType);
             hostBrowser = window.MauiHostBrowser.open({
-                title: 'Browse Host', hostName: host.name, path: '', inspect: true,
+                title: 'Browse Host', hostName: host.name, hostTypeCode: host.typeCode, path: '', inspect: true,
                 load: async (directory, signal) => {
                     const url = new URL(endpoint, window.location.href); url.searchParams.set('id', host.id);
                     const headers = { Accept: 'application/json', 'Content-Type': 'application/json', RequestVerificationToken: antiForgeryToken };
@@ -1465,4 +1465,5 @@
 
     window.MauiHostEditor = { initialize };
 })();
+
 

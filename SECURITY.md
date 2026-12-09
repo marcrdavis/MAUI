@@ -1,8 +1,8 @@
 # MAUI Security Policy and Engineering Notes
 
-- **Version:** `0.18.587-RC3`
+- **Version:** `0.18.594-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261203`
+- **Build:** `20261208`
 
 > **Release Candidate 3 — not the final release.** This pre-release may contain defects, including security defects. The controls described here document implemented behavior, not a guarantee of security or production readiness.
 
@@ -13,6 +13,10 @@ MAUI is an administrative UI for MOVEit Automation. Security-sensitive behavior 
 ## Supported versions
 
 Security fixes are applied to the current supported MAUI release line. Older prerelease/candidate builds should be upgraded before security evaluation or deployment.
+
+MAUI release maintenance does not extend Microsoft runtime support. See the [.NET lifecycle finding](README.md#runtime-support-status).
+
+The [MOVEit UNC file-notification advisory](UPGRADE.md#moveit-unc-file-notification-defect) covers a vendor reliability defect in Automation 2025.1.13 and affected 2026.x builds. The Progress hotfix/January 2027 service-pack correction is separate from MAUI release validation and does not change MAUI authorization or path-normalization boundaries.
 
 ## Reporting a vulnerability
 
@@ -212,4 +216,5 @@ The public route is `/api/reports/{reportGuid}/csv`. Shared GUIDs are looked up 
 Creating an API-enabled Report prepares a protected draft bound to the current MAUI/MOVEit account and environment. Preparation requires an authenticated session and antiforgery token, writes no report or share, and leaves the public URL inactive. Save commits the report definition and sharing state in one database transaction; a saved draft cannot be reused for a second existing report. Existing-report drafts retain their report/revision binding. Email delivery and API enablement remain independent, including Delivery None. Export/import carries the None delivery definition but excludes API links; imported reports remain disabled for review.
 
 MAUI application logs redact shared CSV paths. IIS and upstream request logging need their own URI-redaction settings. Preserve Data Protection keys and the metadata database together. Recovery can restore active link state.
+
 

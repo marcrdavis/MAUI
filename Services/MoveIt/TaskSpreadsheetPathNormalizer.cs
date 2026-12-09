@@ -78,18 +78,12 @@ namespace MoveItAutomationUI.Services.MoveIt
 
         private static string ReplaceAllSeparators(string value, char separator)
         {
-            var normalized = (value ?? string.Empty).Trim()
-                .Replace('\\', separator)
-                .Replace('/', separator);
-
-            // Collapse repeated separators inside the path, while preserving the
-            // leading UNC designator separately in NormalizeFullUncPath.
-            var doubled = new string(separator, 2);
-            var single = separator.ToString();
-            while (normalized.Contains(doubled))
-                normalized = normalized.Replace(doubled, single);
+            // Existing import conventions still collapse repeated literal separators; macro
+            // expressions are opaque, and NormalizeFullUncPath owns the full UNC designator.
+            var normalized = HostFolderPath.Normalize(separator == '\\' ? "Share" : "FTP", (value ?? string.Empty).Trim(), collapseSeparators: true);
 
             return normalized;
         }
     }
 }
+

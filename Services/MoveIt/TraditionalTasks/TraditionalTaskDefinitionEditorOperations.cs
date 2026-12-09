@@ -186,6 +186,7 @@ internal static class TraditionalTaskDefinitionEditorOperations
             }
 
             MergeStepPatch(target, patch);
+            if (kind is "Source" or "Destination") HostFolderPath.NormalizeStep(target, patch);
             if (hostChanged || GetObject(wrapper, kind) is null) wrapper[kind] = target;
             output.Add(wrapper);
         }
@@ -1825,7 +1826,11 @@ internal static class TraditionalTaskDefinitionEditorOperations
                 || pair.Key.Equals("ClientSecret", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            if (!EquivalentScalar(pair.Key, pair.Value, actualNode))
+            var expectedNode = pair.Value;
+            if (kind is "Source" or "Destination" && pair.Key.Equals(HostFolderPath.Field(GetString(actual, "Type")), StringComparison.OrdinalIgnoreCase)
+                && pair.Value is JsonValue folder && folder.TryGetValue<string>(out var folderText))
+                expectedNode = JsonValue.Create(HostFolderPath.Normalize(GetString(actual, "Type"), folderText));
+            if (!EquivalentScalar(pair.Key, expectedNode, actualNode))
                 throw new InvalidOperationException($"MOVEit accepted the Task update but did not persist {kind} field {pair.Key}.");
         }
     }
@@ -2422,5 +2427,6 @@ internal static class TraditionalTaskDefinitionEditorOperations
     internal static int Flag(bool value) => value ? 1 : 0;
     internal static string FirstNonBlank(params string[] values) => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? string.Empty;
 }
+
 
 

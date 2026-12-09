@@ -380,7 +380,7 @@ async function check(name) {
             const summaryText=once?'Task will run: Monday once at 9:00 AM.'
                 : scenario==='overnight'?'Task will run: Monday when files arrive between 10:00 PM and 2:00 AM. This schedule spans midnight.'
                 : ['notifications','read-only'].includes(scenario)?'Task will run: Monday when files arrive between 9:00 AM and 5:00 PM.'
-                : scenario==='forced-poll'||(['mixed','unknown'].includes(scenario)&&sources.length>1)?'Task will run: Monday when files arrive and every 17 minutes between 9:00 AM and 5:00 PM.'
+                : scenario==='forced-poll'||(['mixed','unknown'].includes(scenario)&&sources.length>1)?'Task will run: Monday every 17 minutes or when files arrive between 9:00 AM and 5:00 PM.'
                 : 'Task will run: Monday every 17 minutes between 9:00 AM and 5:00 PM.';
             assert.deepEqual(await evaluate(`[document.querySelector('[data-traditional-task-editor-schedule-heading-summary]').textContent,document.querySelector('[data-traditional-task-editor-schedule-summary]').textContent]`),[summaryText,summaryText],name+'/'+scenario+' matching heading and footer describe the actual trigger');checks++;
             const disabled=!['forced-poll','mixed','unknown','unsupported','notifications-disabled','unsupported-checked','unknown-only','no-sources'].includes(scenario);
@@ -441,7 +441,7 @@ async function check(name) {
                 assert.match(await evaluate(`document.querySelector('[data-traditional-task-editor-schedule-summary]').textContent`),/when files arrive between/,name+'/'+scenario+' summary describes file arrival');checks++;
                 await evaluate(`pollOption().checked=true;pollOption().dispatchEvent(new Event('change',{bubbles:true}));`);
                 assert.equal(await evaluate(`scheduleField('everyMinutes').disabled`),false,name+'/'+scenario+' enabling forced polling enables interval');checks++;
-                assert.match(await evaluate(`document.querySelector('[data-traditional-task-editor-schedule-summary]').textContent`),/when files arrive and every 17 minutes between/,name+'/'+scenario+' summary immediately includes enabled polling');checks++;
+                assert.match(await evaluate(`document.querySelector('[data-traditional-task-editor-schedule-summary]').textContent`),/every 17 minutes or when files arrive between/,name+'/'+scenario+' summary immediately includes enabled polling');checks++;
                 assert.equal(await evaluate(`!firstSuccessOption().disabled&&firstSuccessOption().checked`),true,name+'/'+scenario+' first success stays editable with forced polling');checks++;
                 await evaluate(`pollOption().checked=false;pollOption().dispatchEvent(new Event('change',{bubbles:true}));`);
                 assert.equal(await evaluate(`scheduleField('everyMinutes').disabled&&scheduleField('everyMinutes').value==='17'`),true,name+'/'+scenario+' disabling polling keeps dormant value');checks++;
@@ -559,7 +559,7 @@ async function check(name) {
     }
     const summaryCases=[
         {name:'notifications',notify:true,expected:'Task will run: Monday, Wednesday, Friday when files arrive between 12:00 AM and 11:59 PM.'},
-        {name:'notifications-and-polling',notify:true,poll:true,expected:'Task will run: Monday, Wednesday, Friday when files arrive and every 5 minutes between 12:00 AM and 11:59 PM.'},
+        {name:'notifications-and-polling',notify:true,poll:true,expected:'Task will run: Monday, Wednesday, Friday every 5 minutes or when files arrive between 12:00 AM and 11:59 PM.'},
         {name:'polling',notify:false,expected:'Task will run: Monday, Wednesday, Friday every 5 minutes between 12:00 AM and 11:59 PM.'},
         {name:'one-minute',notify:false,minutes:1,expected:'Task will run: Monday, Wednesday, Friday every 1 minute between 12:00 AM and 11:59 PM.'},
         {name:'multiple-times',notify:true,anotherTime:true,expected:'Task will run: Monday, Wednesday, Friday when files arrive between 12:00 AM and 11:59 PM; and once at 6:00 PM.'},
@@ -667,6 +667,7 @@ async function check(name) {
                 if (name === 'Sync-Share' && [1400,600].includes(width)) await screenshot(name+'-'+width+'-'+theme+'-folder-a');
                 if (name.startsWith('Sync-')) {
                     assert.equal(await evaluate(`document.querySelector('[data-task-editor-kind-label]').textContent`), 'Synchronization Task Editor');
+                    assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').hidden`),true,'Sync Source After Transfer remains hidden');
                     await evaluate(`document.querySelector('[data-traditional-task-editor-actions]').click()`);
                     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-traditional-task-editor-transfer-exceptions]')).display`),'none');
                     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-traditional-task-editor-create-advanced]')).display`),'none');
@@ -697,6 +698,7 @@ async function check(name) {
                     }
                 } else if (name.startsWith('Advanced') || name === 'NewAdvanced') {
                     assert.equal(await evaluate(`document.querySelector('[data-task-editor-kind-label]').textContent`),'Advanced Task Editor');
+                    assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').hidden`),true,'Advanced Source After Transfer is hidden on opening');
                     assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-section=next-actions]').hidden`),true);
                     assert.equal(await evaluate(`(()=>{const r=document.querySelector('.traditional-task-editor-rail');return r.scrollWidth<=r.clientWidth+1;})()`),true,'Advanced rail has no horizontal overflow');
                     await evaluate(`document.querySelector('[data-advanced-view=flow]').click()`);
@@ -704,6 +706,14 @@ async function check(name) {
                     if(width>1200)assert.equal(await evaluate(`document.querySelector('.traditional-task-editor-rail').getBoundingClientRect().width`),285,'Advanced navigation uses the Traditional 285px standard');
                     if(width>780)assert.ok(await evaluate(`document.querySelector('[data-traditional-task-editor-dialog]').clientWidth`)>width*.9,'Advanced modal scales with the window');
                     if(name.startsWith('Advanced')) {
+                        await evaluate(`document.querySelector('[data-flow-key="source:11"] > .advanced-task-flow-row').click()`);
+                        assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').hidden`),true,'Advanced Source rendering keeps After Transfer hidden');
+                        const sourcePatches = await evaluate('editor.getStepPatches()');
+                        await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').click()`);
+                        assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-panel="after-transfer"]').hidden`),true,'A restored or programmatic tab request cannot expose Advanced After Transfer');
+                        assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="general"]').getAttribute('aria-selected')`),'true');
+                        assert.deepEqual(await evaluate('editor.getStepPatches()'),sourcePatches,'Tab visibility does not alter saved Source fields');
+                        checks+=4;
                         for(const kind of ['For','If','RunTask','UpdOrig','Comment']) {
                             await evaluate(`document.querySelector('[data-advanced-view=flow]').click();document.querySelector('[data-flow-key="${kind==='For'?'12':kind==='If'?'13':kind==='RunTask'?'next-action:19':kind==='UpdOrig'?'20':'21'}"] > .advanced-task-flow-row').click();`);
                             await check(`${name}-${width}-${theme}-${kind}`);checks++;
@@ -730,6 +740,9 @@ async function check(name) {
                     assert.equal(await evaluate(`getComputedStyle(document.querySelector('[data-sync-action="swap"]')).display`),'none');
                     await evaluate(`document.querySelector('[data-traditional-task-editor-actions]').click()`);
                     assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').hidden`),false);
+                    await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="after-transfer"]').click()`);
+                    assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-source-panel="after-transfer"]').hidden`),false,'Traditional Source After Transfer remains usable');
+                    await evaluate(`document.querySelector('[data-traditional-task-editor-source-tab="general"]').click()`);
                     assert.equal(await evaluate(`document.querySelector('[data-source-field="collectOnlyNewFiles"]').closest('label').hidden`),false);
                     assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-host-tab="download-limits"]').hidden`),false);
                     assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-host-tab="transfer"]').hidden`),false);
@@ -1196,7 +1209,7 @@ async function check(name) {
         }
         for(const step of saved.steps) {
             assert.equal(step.patch.Type,type);assert.ok(String(step.patch.HostID).length>0);
-            assert.equal(step.patch.Path,type==='FileSystem'?`C:\\new-${step.kind.toLowerCase()}`:`/new-${step.kind.toLowerCase()}`);
+            assert.equal(step.patch.Path,type==='FileSystem'?`C:\\new-${step.kind.toLowerCase()}`:`\\new-${step.kind.toLowerCase()}`);
         }
         checks+=4;
     }
@@ -1223,7 +1236,7 @@ async function check(name) {
     await evaluate(`document.querySelector('[data-traditional-task-editor-save]').click()`);
     for(let i=0;i<100 && !await evaluate('saveCalls.length');i++) await pause(20);
     assert.equal(await evaluate('saveCalls.length'),1);
-    assert.equal(await evaluate('saveCalls[0].payload.steps[0].patch.Path'),'/changed');
+    assert.equal(await evaluate('saveCalls[0].payload.steps[0].patch.Path'),'\\changed');
     assert.equal(await evaluate('saveCalls[0].payload.steps[1].kind'),'Source');
     assert.equal(await evaluate('saveCalls[0].headers.get("RequestVerificationToken")'),'token');
     // Confirm cancellation must preserve the draft and never submit a policy change.
@@ -1374,14 +1387,14 @@ async function check(name) {
         await evaluate(`change('[data-source-field="path"]','/incoming'); change('[data-source-field="fileMask"]','*.csv'); window.browseItems=[{name:'chosen.txt',isFolder:false,size:'5'},{name:'child',path:'/incoming/child',isFolder:true}];document.querySelector('[data-traditional-task-editor-source-browse]').click()`);
         for(let i=0;i<100&&await evaluate(`document.querySelectorAll('[data-host-browser-rows] > *').length<2`);i++)await pause(20);
         await evaluate(`document.querySelector('[data-host-browser-rows] .file').dispatchEvent(new MouseEvent('dblclick',{bubbles:true}))`);
-        assert.equal(await evaluate(`document.querySelector('[data-source-field="path"]').value`),'/incoming');
+        assert.equal(await evaluate(`document.querySelector('[data-source-field="path"]').value`),'\\incoming');
         assert.equal(await evaluate(`document.querySelector('[data-source-field="fileMask"]').value`),'chosen.txt',name+' file selection');
         assert.equal(await evaluate(`document.querySelector('[data-traditional-task-editor-dialog]').open`),true);
         assert.equal(await evaluate(`document.querySelector('[data-host-browser]').open`),false);
         await evaluate(`document.querySelector('[data-traditional-task-editor-source-browse]').click()`);
         for(let i=0;i<100&&await evaluate(`document.querySelectorAll('[data-host-browser-rows] > *').length<2`);i++)await pause(20);
         await evaluate(`document.querySelector('[data-host-browser-rows] .folder').click();document.querySelector('[data-host-browser-ok]').click()`);
-        assert.equal(await evaluate(`document.querySelector('[data-source-field="path"]').value`),'/incoming/child');
+        assert.equal(await evaluate(`document.querySelector('[data-source-field="path"]').value`),'\\incoming\\child');
         assert.equal(await evaluate(`document.querySelector('[data-source-field="fileMask"]').value`),'chosen.txt','Folder-only selection preserves filename');
         checks+=6;
     }
@@ -2129,4 +2142,5 @@ async function check(name) {
     socket?.close(); server?.close(); browser?.kill();
     if(browser && process.platform==='win32') spawnSync('taskkill',['/pid',String(browser.pid),'/T','/F'],{stdio:'ignore'});
 });
+
 

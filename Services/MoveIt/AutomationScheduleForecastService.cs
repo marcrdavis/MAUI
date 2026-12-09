@@ -88,6 +88,7 @@ public sealed class AutomationScheduleForecastService : IAutomationScheduleForec
         await Task.WhenAll(taskDefinitionsTask, dateListsTask);
 
         var tasks = await taskDefinitionsTask;
+        var notificationHosts = await AutomationScheduleNotificationState.LoadHostsAsync(_rest, tasks, _logger, cancellationToken);
         var dateLists = BuildDateListMap(await dateListsTask);
         var runsByMinute = new Dictionary<string, UpcomingRunOccurrence>(StringComparer.OrdinalIgnoreCase);
         var unsupportedCount = 0;
@@ -115,6 +116,7 @@ public sealed class AutomationScheduleForecastService : IAutomationScheduleForec
             var description = MoveItRestClient.GetString(task["Info"] as JsonObject, "Description").Trim();
             var schedules = GetObjectList((task["Schedules"] as JsonObject)?["Schedule"] ?? task["Schedules"]);
             if (schedules.Count == 0) continue;
+            var notifications = AutomationScheduleNotificationState.ForTask(task, notificationHosts);
 
             foreach (var schedule in schedules)
             {
@@ -229,7 +231,8 @@ public sealed class AutomationScheduleForecastService : IAutomationScheduleForec
                                     taskName,
                                     description,
                                     scheduledTime,
-                                    DescribeInterval(interval, multi),
+                                    AutomationScheduleDescriptionFormatter.DescribeInterval(interval.Start, interval.End,
+                                        interval.EveryMinutes, multi, notifications, IsOne(schedule, "RunEvenIfNotif")),
                                     notes,
                                     scheduleId);
 
@@ -393,9 +396,6 @@ public sealed class AutomationScheduleForecastService : IAutomationScheduleForec
         for (var current = first.AddMinutes(interval.EveryMinutes); current <= last; current = current.AddMinutes(interval.EveryMinutes))
             yield return current;
     }
-
-    private static string DescribeInterval(ScheduleInterval interval, int multi)
-        => AutomationScheduleDescriptionFormatter.DescribeInterval(interval.Start, interval.End, interval.EveryMinutes, multi);
 
     private static bool TryParseTime(string value, out TimeOnly time)
     {

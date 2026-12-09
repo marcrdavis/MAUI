@@ -139,7 +139,11 @@ public static class TaskJsonValues
                     throw new InvalidOperationException("Cache File Names must be random or orig.");
                 _ = TraditionalTaskDefinitionEditorOperations.ResolveCacheNames(change.Value.ToString());
             }
-            Set(proposed, path, change.Value);
+            var replacement = change.Value;
+            if (Get(proposed, path[..^1]) is JsonObject folderStep && HostFolderPath.IsFolderField(proposed, folderStep, name)
+                && change.Value is JsonValue folderValue && folderValue.TryGetValue<string>(out var folderText))
+                replacement = JsonValue.Create(HostFolderPath.Normalize(MoveItRestClient.GetString(folderStep, "Type"), folderText));
+            Set(proposed, path, replacement);
         }
         // Validate only changed Source/Destination profiles; unchanged and future fields remain intact.
         var checkedSteps = new HashSet<string>(StringComparer.Ordinal);
@@ -187,7 +191,11 @@ public static class TaskJsonValues
             // MOVEit may omit a scalar default; its containing object/array must still exist.
             var parent = Get(saved, change.Path[..^1]);
             var actual = parent is JsonObject obj ? obj[change.Path[^1]] : Get(saved, change.Path);
-            if (!Equivalent(change.Value, actual, change.Path[^1]))
+            var expected = change.Value;
+            if (parent is JsonObject folderStep && HostFolderPath.IsFolderField(saved, folderStep, change.Path[^1])
+                && change.Value is JsonValue folderValue && folderValue.TryGetValue<string>(out var folderText))
+                expected = JsonValue.Create(HostFolderPath.Normalize(MoveItRestClient.GetString(folderStep, "Type"), folderText));
+            if (!Equivalent(expected, actual, change.Path[^1]))
                 throw new InvalidOperationException("MOVEit did not retain an edited Task value. Reload this Task before retrying.");
         }
     }
@@ -219,3 +227,4 @@ public static class TaskJsonValues
         return schedules.ToString(SaveOptions.DisableFormatting);
     }
 }
+

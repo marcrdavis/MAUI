@@ -354,6 +354,7 @@ async function checkSlowHostDiagnostics() {
 
     let nextTimer,reads=0,hostRunning=false;
     Object.assign(context,{taskRefreshTimer:0,uiTaskRefreshSeconds:10,taskRefreshPaused:false,
+        isTaskEditorActive:()=>false,
         document:{hidden:false,querySelector:()=>hostRunning?{}:null},clearTaskRefreshTimer(){},
         window:{setTimeout:callback=>{nextTimer=callback;return 1;}},refreshTaskGrid:()=>reads++});
     vm.runInContext(productionFunction('wwwroot/js/tasks.js','scheduleTaskGridRefresh'),context);

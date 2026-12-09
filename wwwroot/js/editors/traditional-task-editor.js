@@ -559,7 +559,7 @@
             [addProcessButton, addDestinationButton, transferExceptionsButton].forEach(element => { if (element) element.hidden = sync; });
             if (createAdvancedAction) createAdvancedAction.hidden = sync || advanced;
             if (!sync) {
-                sourceTabs.forEach(tab => { if (tab.dataset.traditionalTaskEditorSourceTab === 'after-transfer') tab.hidden = false; });
+                sourceTabs.forEach(tab => { if (tab.dataset.traditionalTaskEditorSourceTab === 'after-transfer') tab.hidden = advanced; });
                 ['collectOnlyNewFiles','expandZipFiles','retryIfNoFilesFound','overrideWindowsCopyFileApi','useWindowsCopyFileApi'].forEach(field => dialog.querySelectorAll(`[data-source-field="${field}"]`).forEach(control => { const row = control.closest('label'); if (row) row.hidden = false; }));
                 sourceTabs.forEach(tab => { if (tab.dataset.traditionalTaskEditorSourceTab === 'host-overrides') tab.hidden = false; });
                 if (sourceHostTypeFilter) sourceHostTypeFilter.disabled = false;
@@ -900,7 +900,7 @@
             const savedHostId = String(saved.hostId || '').trim()
                 || (String(saved.hostTypeCode || '').trim().toLowerCase() === 'filesystem' ? '0' : '');
             return currentHostId !== savedHostId
-                || String(step.source.path || '').trim() !== String(saved.path || '').trim()
+                || window.MauiHostFolderPath.normalize(step.source.hostTypeCode, String(step.source.path || '').trim()) !== window.MauiHostFolderPath.normalize(step.source.hostTypeCode, String(saved.path || '').trim())
                 || String(step.source.fileMask || '').trim() !== String(saved.fileMask || '').trim()
                 || Boolean(step.source.collectOnlyNewFiles) !== Boolean(saved.collectOnlyNewFiles);
         }
@@ -1766,7 +1766,7 @@
                 if (compact) return hasNotifications
                     ? `${start}–${end} · files + ${cadence}`
                     : `${start || 'Time not set'} ${cadence}${end ? ` until ${end}` : ''}`;
-                return `${hasNotifications ? 'when files arrive and ' : ''}${cadence} between ${start || 'a start time that is not set'} and ${end || 'an end time that is not set'}`;
+                return `${cadence}${hasNotifications ? ' or when files arrive' : ''} between ${start || 'a start time that is not set'} and ${end || 'an end time that is not set'}`;
             });
             return values.join(compact ? ', ' : '; and ');
         }
@@ -4442,7 +4442,7 @@
 
             sourceTabs.forEach(tab => {
                 if (tab.dataset.traditionalTaskEditorSourceTab === 'additional-commands') tab.hidden = !isFtp;
-                if (tab.dataset.traditionalTaskEditorSourceTab === 'after-transfer') tab.hidden = isSyncTask();
+                if (tab.dataset.traditionalTaskEditorSourceTab === 'after-transfer') tab.hidden = isSyncTask() || isAdvancedTask();
             });
             if (sourceTabName === 'additional-commands' && !isFtp) setSourceTab('general');
             hostTabs.forEach(tab => {
@@ -4482,6 +4482,7 @@
         }
 
         function setSourceTab(name) {
+            if (name === 'after-transfer' && (isSyncTask() || isAdvancedTask())) name = 'general';
             sourceTabName = name || 'general';
             sourceTabs.forEach(tab => {
                 const selected = tab.dataset.traditionalTaskEditorSourceTab === sourceTabName;
@@ -4569,7 +4570,7 @@
             const nextName = selected?.textContent?.trim() || (next ? `Host ID ${next}` : 'no Host');
             const confirmed = await window.mauiConfirm?.({
                 title: `Change ${kind} Host?`,
-                message: `Change ${kind} Host from "${previousName}" to "${nextName}"? General${kind === 'Source' && !isSyncTask() ? ' and After Transfer' : ''} settings will be retained. Folder(s) and Host Override settings will be reset for the new Host.`,
+                message: `Change ${kind} Host from "${previousName}" to "${nextName}"? General${kind === 'Source' && !isSyncTask() && !isAdvancedTask() ? ' and After Transfer' : ''} settings will be retained. Folder(s) and Host Override settings will be reset for the new Host.`,
                 confirmText: 'Change Host'
             });
             if (!confirmed) {
@@ -4606,7 +4607,7 @@
 
             const confirmed = await window.mauiConfirm?.({
                 title: `Change ${kind} Host Type?`,
-                message: `Changing the ${kind} Host Type will clear the current Host "${model.hostName || `Host ID ${model.hostId}`}". General${kind === 'Source' && !isSyncTask() ? ' and After Transfer' : ''} settings will be retained. Folder(s) and Host Override settings will be reset.`,
+                message: `Changing the ${kind} Host Type will clear the current Host "${model.hostName || `Host ID ${model.hostId}`}". General${kind === 'Source' && !isSyncTask() && !isAdvancedTask() ? ' and After Transfer' : ''} settings will be retained. Folder(s) and Host Override settings will be reset.`,
                 confirmText: 'Change Host Type'
             });
             if (!confirmed) {
@@ -5905,10 +5906,10 @@
                     if (writeProfile === HOST_WRITE_PROFILE_MOVEIT_TRANSFER) {
                         // MOVEit Transfer's editable Task folder is FolderName. Path is a different
                         // server-returned value and is deliberately left untouched for existing Steps.
-                        patch.FolderName = source.path;
+                        patch.FolderName = window.MauiHostFolderPath.normalize(source.hostTypeCode, source.path);
                         patch.FolderID = '';
                     } else {
-                        patch.Path = source.path;
+                        patch.Path = window.MauiHostFolderPath.normalize(source.hostTypeCode, source.path);
                     }
 
                     if (writeProfile === HOST_WRITE_PROFILE_SHARE || writeProfile === HOST_WRITE_PROFILE_LOCAL) {
@@ -6237,10 +6238,10 @@
                     }, destination.id || step.id);
 
                     if (writeProfile === HOST_WRITE_PROFILE_MOVEIT_TRANSFER) {
-                        patch.FolderName = destination.path;
+                        patch.FolderName = window.MauiHostFolderPath.normalize(destination.hostTypeCode, destination.path);
                         patch.FolderID = '';
                     } else {
-                        patch.Path = destination.path;
+                        patch.Path = window.MauiHostFolderPath.normalize(destination.hostTypeCode, destination.path);
                     }
 
                     if (writeProfile === HOST_WRITE_PROFILE_SHARE || writeProfile === HOST_WRITE_PROFILE_LOCAL) {
@@ -9066,7 +9067,7 @@
                 title: bucketMode ? `Browsing buckets on ${model.hostType}` : containerMode ? `Browsing containers on ${model.hostType}`
                     : documentLibraryMode ? `Browsing document libraries on ${model.hostType}` : `Browsing folders on ${model.hostType || hostTypeLabel(model.hostTypeCode)}`,
                 hostName: model.hostName || `Host ID ${model.hostId}`,
-                path, selector: bucketMode || containerMode || documentLibraryMode,
+                path, hostTypeCode: model.hostTypeCode, selector: bucketMode || containerMode || documentLibraryMode,
                 hint: bucketMode || containerMode || documentLibraryMode ? 'Select an item and click OK, or double-click it to select.' : undefined,
                 load: loadFolderBrowser,
                 onSelect: applyFolderBrowserSelection,
@@ -9084,10 +9085,9 @@
                 if (/^[a-z]:\\$/i.test(local)) return local;
                 return local.replace(/\\+$/, '');
             }
-            let path = String(value || '').trim().replaceAll('\\', '/');
-            while (path.includes('//')) path = path.replaceAll('//', '/');
-            if (!path || path === '/') return '/';
-            return `/${path.replace(/^\/+|\/+$/g, '')}`;
+            let path = window.MauiHostFolderPath.normalize('FTP', String(value || '').trim(), true);
+            if (!path || path === '/') return window.MauiHostFolderPath.normalize(folderBrowserTarget?.typeCode, '/');
+            return window.MauiHostFolderPath.normalize(folderBrowserTarget?.typeCode, `/${path.replace(/^\/+|\/+$/g, '')}`);
         }
 
         async function loadFolderBrowser(path, signal) {
@@ -9436,7 +9436,19 @@
         useGlobalTaskLogRetention?.addEventListener('change', refreshAdvancedDependencies);
 
         dialog.addEventListener('cancel', event => { event.preventDefault(); requestClose(); });
-        dialog.addEventListener('close', () => { if (dialog.open) return; if (!editingHost) void checkout?.close(); window.clearTimeout(autoSaveTimer); logsRequest?.abort(); logsRequest = null; logsGeneration++; try { onClosed?.(activeTaskId, activeTaskName); } catch (closeError) { console.warn('MAUI Task Editor close callback failed.', closeError); } });
+        dialog.addEventListener('close', () => {
+            if (dialog.open) return;
+            const closedId = activeTaskId, closedName = activeTaskName;
+            const cleanup = editingHost ? Promise.resolve() : checkout?.close();
+            window.clearTimeout(autoSaveTimer);
+            logsRequest?.abort(); logsRequest = null; logsGeneration++;
+            Promise.resolve(cleanup).then(() => {
+                // A replacement editor may already be opening while this checkout is released.
+                // Its state and ID own the page now; an obsolete close must not refresh behind it.
+                if (dialog.open || loadingShell || activeTaskId !== closedId) return;
+                return onClosed?.(closedId, closedName);
+            }).catch(closeError => { console.warn('MAUI Task Editor close callback failed.', closeError); });
+        });
 
         logsRows?.addEventListener('click', event => {
             const button = event.target.closest?.('[data-traditional-task-editor-log-id]');
@@ -9833,4 +9845,5 @@
     window.MauiTaskEditor = { initialize };
     window.MauiTraditionalTaskEditor = window.MauiTaskEditor;
 })();
+
 

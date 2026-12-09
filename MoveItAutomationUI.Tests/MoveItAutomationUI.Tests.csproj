@@ -48,6 +48,7 @@
     <Using Include="Xunit" />
     <EmbeddedResource Include="Reporting/Fixtures/GridDateFilterCases.json" />
     <EmbeddedResource Include="MoveIt/Fixtures/AdvancedTaskCaptures.json" />
+    <EmbeddedResource Include="MoveIt/Fixtures/HostFolderPathCases.json" />
     <EmbeddedResource Include="MoveIt/Fixtures/AuditChangeCapture.json" />
     <EmbeddedResource Include="MoveIt/Fixtures/HostV0CreationCaptures.json" />
     <EmbeddedResource Include="MoveIt/Fixtures/HostSshDiscoveryCaptures.json" />
@@ -55,4 +56,5 @@
     <EmbeddedResource Include="MoveIt/Fixtures/EnvironmentCopyPublicKey.asc" />
   </ItemGroup>
 </Project>
+
 

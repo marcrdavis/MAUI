@@ -11,20 +11,21 @@ namespace MoveItAutomationUI.Services.MoveIt;
 // with Upcoming Runs so the Tasks grid and forecast grid describe the same underlying schedule consistently.
 internal static class AutomationScheduleDescriptionFormatter
 {
-    public static string DescribeTaskSchedules(JsonNode? schedulesNode)
+    public static string DescribeTaskSchedules(JsonNode? schedulesNode, AutomationScheduleNotificationState notifications = default)
     {
         var schedules = GetObjectList((schedulesNode as JsonObject)?["Schedule"] ?? schedulesNode);
         if (schedules.Count == 0) return string.Empty;
 
         var descriptions = schedules
-            .Select(DescribeSchedule)
+            .Select(schedule => DescribeSchedule(schedule, notifications))
             .Where(value => !string.IsNullOrWhiteSpace(value))
             .ToList();
 
         return string.Join("; ", descriptions);
     }
 
-    public static string DescribeInterval(TimeOnly start, TimeOnly end, int everyMinutes, int multi)
+    public static string DescribeInterval(TimeOnly start, TimeOnly end, int everyMinutes, int multi,
+        AutomationScheduleNotificationState notifications = default, bool runEvenIfNotifications = false)
     {
         static string Format(TimeOnly time)
             => DateTime.Today.Add(time.ToTimeSpan()).ToString("h:mm tt", CultureInfo.InvariantCulture);
@@ -38,12 +39,16 @@ internal static class AutomationScheduleDescriptionFormatter
             _ => string.Empty
         };
 
-        return everyMinutes <= 0 || start == end
-            ? $"At {Format(start)}{suffix}"
-            : $"Every {everyMinutes} min, {Format(start)}–{Format(end)}{suffix}";
+        if (start == end) return $"At {Format(start)}{suffix}";
+        if (notifications.AllSourcesNotify && !runEvenIfNotifications)
+            return $"When files arrive, {Format(start)}–{Format(end)}{suffix}";
+        if (everyMinutes <= 0) return $"At {Format(start)}{suffix}";
+        var cadence = $"Every {everyMinutes} {(everyMinutes == 1 ? "minute" : "minutes")}";
+        if (notifications.HasNotifications) cadence += " or when files arrive";
+        return $"{cadence}, {Format(start)}–{Format(end)}{suffix}";
     }
 
-    private static string DescribeSchedule(JsonObject schedule)
+    private static string DescribeSchedule(JsonObject schedule, AutomationScheduleNotificationState notifications)
     {
         var multi = GetInt(schedule, "Multi");
         var intervals = GetObjectList((schedule["Frequency"] as JsonObject)?["Interval"] ?? schedule["Frequency"]);
@@ -57,7 +62,7 @@ internal static class AutomationScheduleDescriptionFormatter
 
             var everyMinutes = GetInt(interval, "EveryMinutes");
             if (start == end) everyMinutes = 0;
-            intervalDescriptions.Add(DescribeInterval(start, end, everyMinutes, multi));
+            intervalDescriptions.Add(DescribeInterval(start, end, everyMinutes, multi, notifications, IsOne(schedule, "RunEvenIfNotif")));
         }
 
         var criteria = DescribeDateCriteria(schedule);

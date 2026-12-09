@@ -10,6 +10,17 @@ namespace MoveItAutomationUI.Tests.MoveIt;
 
 public sealed class SynchronizationTaskEditorTests
 {
+    [Fact]
+    public void EquivalentFolderSeparatorsCannotBypassSyncDuplicateGuard()
+    {
+        var task = Definition("Share");
+        var folders = Request(task)["steps"]!.AsArray();
+        folders[1]!["patch"]!["HostID"] = folders[0]!["patch"]!["HostID"]!.DeepClone();
+        folders[0]!["patch"]!["Path"] = "/same/folder";
+        folders[1]!["patch"]!["Path"] = @"\same\folder";
+        Assert.Throws<InvalidOperationException>(() => SynchronizationTaskDefinitionComposer.ApplyFolders(task, folders));
+    }
+
     [Theory]
     [InlineData("FileSystem", 1, true)]
     [InlineData("FileSystem", 0, false)]
@@ -113,7 +124,7 @@ public sealed class SynchronizationTaskEditorTests
         Assert.Equal("Sy", task["TT"]!.GetValue<string>());
         Assert.Equal("retain", task["NativeOnly"]!.GetValue<string>());
         Assert.Equal("keep", task["steps"]![0]!["WrapperField"]!.GetValue<string>());
-        Assert.Equal("/edited", task["steps"]![0]!["Source"]!["Path"]!.GetValue<string>());
+        Assert.Equal(@"\edited", task["steps"]![0]!["Source"]!["Path"]!.GetValue<string>());
         Assert.Equal("/a", original["steps"]![0]!["Source"]!["Path"]!.GetValue<string>());
         for (var index = 0; index < 2; index++)
             foreach (var field in new[] { "SyF", "SyT", "SyDel", "UseLCaseComp", "PreserveFileTimestamp", "NativeSource" })
@@ -307,7 +318,7 @@ public sealed class SynchronizationTaskEditorTests
         patch[1]!["patch"]!["PreserveFileTimestamp"] = 1;
         SynchronizationTaskDefinitionComposer.ApplyFolders(task, patch);
         SynchronizationTaskDefinitionComposer.VerifyFolders(patch, task["steps"]);
-        Assert.Equal("/updated-b", task["steps"]![1]!["Source"]!["Path"]!.GetValue<string>());
+        Assert.Equal(type == "Share" ? @"\updated-b" : "/updated-b", task["steps"]![1]!["Source"]!["Path"]!.GetValue<string>());
         Assert.Equal(0, task["steps"]![1]!["Source"]!["SyF"]!.GetValue<int>());
         Assert.Equal(1, task["steps"]![1]!["Source"]!["SyT"]!.GetValue<int>());
     }
@@ -714,3 +725,4 @@ public sealed class SynchronizationTaskEditorTests
         return proxy;
     }
 }
+

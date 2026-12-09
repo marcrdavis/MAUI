@@ -157,7 +157,9 @@ public sealed class TraditionalTaskPersistenceService : ITraditionalTaskPersiste
     {
         ArgumentNullException.ThrowIfNull(definition);
         // A detached definition avoids accidental mutation of the cached analyzed row.
-        return _rest.CreateTaskDefinitionAsync(definition.DeepClone().AsObject(), cancellationToken);
+        var proposed = definition.DeepClone().AsObject();
+        HostFolderPath.NormalizeCreation(proposed);
+        return _rest.CreateTaskDefinitionAsync(proposed, cancellationToken);
     }
 
     public Task<JsonObject> GetDefinitionAsync(string taskId, CancellationToken cancellationToken = default)
@@ -177,4 +179,5 @@ public sealed class TraditionalTaskPersistenceService : ITraditionalTaskPersiste
         return found.Value?.ToString()?.Trim() ?? string.Empty;
     }
 }
+
 

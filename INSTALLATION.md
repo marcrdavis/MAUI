@@ -1,6 +1,6 @@
 # MAUI Installation Guide
 
-**0.18.587-RC3** · Build **20261203** · .NET 8 · Database schema **2** / configuration **1**
+**0.18.594-RC3** · Build **20261208** · .NET 8 · Database schema **2** / configuration **1**
 
 Test this release candidate against a non-production MOVEit environment before deploying it for operators. For the shortest local setup, start with the [Visual Studio Quick Start](README.md#quick-start-with-visual-studio).
 
@@ -19,6 +19,10 @@ Test this release candidate against a non-production MOVEit environment before d
 | MOVEit Automation Windows COM API | Install and register the compatible COM API on **each computer running MAUI**, including the Visual Studio workstation and IIS host. Use **18.x or later compatible** for Automation 2026.x, including mixed 2025.x/2026.x environments. |
 | MAUI metadata database | **SQLite** is the simplest setup. It uses `Data\maui.db` by default. If you use **SQL Server**, have the hostname, database and authentication details ready. See [SQL Server requirements](#use-sql-server). |
 | Build or publish package | To build from source, use Visual Studio 2022 or later with the **ASP.NET and web development** workload and **.NET 8 SDK**. If you already have a complete publish package, go to [Deploy to IIS](#deploy-to-iis) after any optional integration setup. |
+
+The current code targets .NET 8; review its [runtime support status](README.md#runtime-support-status) before deployment.
+
+> **MOVEit version warning:** **2025.1.13 and affected 2026.x builds** have a UNC File Notification defect when a task's relative Folder begins with `/` or `\`. Progress has a hotfix and plans the correction for the **January 2027 Service Packs**. This is a MOVEit Automation defect, not a MAUI defect. Review the [vendor advisory](UPGRADE.md#moveit-unc-file-notification-defect) before validating notification-driven tasks; a successful manual run is insufficient.
 
 <a id="7-configure-maui-integration-on-moveit-web-admin"></a>
 
@@ -324,6 +328,8 @@ Deploy the binaries, `appsettings.template.json` and `upgrade.json` from one mat
 | **Test Connection** fails | From the machine running MAUI, verify the Web Admin URL and TLS trust, the licensed MOVEit API and local COM registration. On IIS, verify the app-pool identity can activate `MICentralAPICOM.MICentralAPI`. |
 | **Test Database** fails | Check Modify access on the SQLite directory, or SQL Server connectivity and the database permissions for the account MAUI is using. |
 | Sign-in or grid access fails | Verify the selected Automation server, MOVEit account and permissions. For **MOVEit Unreachable**, check DNS and HTTPS from the MAUI host, then use **Refresh Now** to confirm a live read. Review **Configuration > Logs** after signing in. |
+| UNC tasks run manually but do not trigger on arrival | Check the installed MOVEit build/hotfix and the relative Folder for a leading separator. See the [MOVEit defect advisory](UPGRADE.md#moveit-unc-file-notification-defect); preserve the Host Resource UNC designator. |
 | Native editor launch fails | If MOVEit Automation was upgraded, [reinstall the optional integration](#reinstall-after-a-moveit-automation-upgrade) in the overwritten Tomcat folder. Check the exact MAUI origin and script reference on every applicable node, refresh the browser cache and launch again. These assets are not needed for exclusive MAUI Editor use. |
 | User Management agent cannot connect | See [Verify connectivity](#4-verify-connectivity) for IIS authentication, certificate and service log checks. |
+
 

@@ -1,7 +1,7 @@
 {
   "ManifestVersion": 1,
-  "Description": "Reset modal vertical scroll positions consistently on opening across MAUI.",
-  "TargetVersion": "0.18.587-RC3",
+  "Description": "RC3 maintenance review: streamline folder normalization, remove unused bindings, organize documentation and document the MOVEit UNC file-notification defect.",
+  "TargetVersion": "0.18.594-RC3",
   "MinimumSupportedVersion": "0.16.77-integration",
   "RequiredSchemaVersion": 2,
   "RequiredConfigurationVersion": 1,
@@ -1117,4 +1117,5 @@
   ],
   "ConfigurationMigrations": []
 }
+
 

@@ -162,7 +162,6 @@
     const metadataFields = detailsDialog?.querySelector('[data-global-parameter-metadata-fields]');
     const metadataAudit = detailsDialog?.querySelector('[data-global-parameter-metadata-audit]');
     const detailsSave = detailsDialog?.querySelector('[data-global-parameter-details-save]');
-    const detailsCancel = detailsDialog?.querySelector('[data-global-parameter-details-cancel]');
     const detailsTabs = Array.from(detailsDialog?.querySelectorAll('[data-global-parameter-details-tab]') || []);
     let detailsBusy = false, detailsLoaded = false, detailsBlocked = false, detailsGeneration = 0;
     let detailsEditVersion = '', preserveExistingSecureValue = false;
@@ -534,3 +533,4 @@
     });
     globalParameterRefreshController.loadInitial();
 })();
+

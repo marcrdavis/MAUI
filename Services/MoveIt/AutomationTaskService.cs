@@ -1039,7 +1039,9 @@ public sealed class AutomationTaskService : IAutomationTaskService
             .GroupBy(item => item.TaskId, StringComparer.OrdinalIgnoreCase)
             .ToDictionary(group => group.Key, group => group.First(), StringComparer.OrdinalIgnoreCase);
 
-        return taskJson.Select(task => MapTask(task, runningByTaskId, latestRunByTaskId)).ToList();
+        var notificationHosts = await AutomationScheduleNotificationState.LoadHostsAsync(_restClient, taskJson, _logger, cancellationToken);
+        return taskJson.Select(task => MapTask(task, runningByTaskId, latestRunByTaskId,
+            AutomationScheduleNotificationState.ForTask(task, notificationHosts))).ToList();
     }
 
     // Resolves full Task inventory through the shared MAUI cache contract.
@@ -1133,7 +1135,8 @@ public sealed class AutomationTaskService : IAutomationTaskService
     private static AutomationTask MapTask(
         JsonObject task,
         IReadOnlyDictionary<string, MoveItRunningTask> runningByTaskId,
-        IReadOnlyDictionary<string, MoveItTaskRunRecord> latestRunByTaskId)
+        IReadOnlyDictionary<string, MoveItTaskRunRecord> latestRunByTaskId,
+        AutomationScheduleNotificationState notifications)
     {
         var id = MoveItRestClient.GetString(task, "ID");
         var type = GetTaskType(MoveItRestClient.GetString(task, "TT"));
@@ -1156,7 +1159,7 @@ public sealed class AutomationTaskService : IAutomationTaskService
             Type = type,
             Enabled = enabled,
             Scheduled = NormalizeScheduled(MoveItRestClient.GetString(task, "Scheduled")),
-            Schedule = AutomationScheduleDescriptionFormatter.DescribeTaskSchedules(task["Schedules"]),
+            Schedule = AutomationScheduleDescriptionFormatter.DescribeTaskSchedules(task["Schedules"], notifications),
             Status = status,
             LastRun = lastRun?.StartTime,
             LastResult = lastResult,

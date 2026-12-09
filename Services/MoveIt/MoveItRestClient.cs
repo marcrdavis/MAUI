@@ -574,15 +574,33 @@ public sealed class MoveItRestClient : IMoveItRestClient
     // human-readable Schedule column does not add a second MOVEit call to each authoritative Task refresh.
     public async Task<IReadOnlyList<JsonObject>> GetTaskGridDefinitionsAsync(CancellationToken cancellationToken = default)
     {
-        const string fields = "ID,Name,Info,Active,TT,Scheduled,Schedules,Group,xAddEditDelete,xAlter,xRun";
-        var root = await SendForJsonObjectAsync(HttpMethod.Get, $"/api/v1/tasks?fields={Uri.EscapeDataString(fields)}", null, cancellationToken);
-        return GetObjectArray(root, "items");
+        const string fields = "ID,Name,Info,Active,TT,Scheduled,Schedules,steps,Group,xAddEditDelete,xAlter,xRun";
+        for (var attempt = 0; ; attempt++)
+        {
+            try
+            {
+                var root = await SendForJsonObjectAsync(HttpMethod.Get, $"/api/v1/tasks?fields={Uri.EscapeDataString(fields)}", null, cancellationToken);
+                return GetObjectArray(root, "items");
+            }
+            catch (MoveItApiException ex) when (ex is not MoveItAuthenticationException)
+            {
+                // This is an inventory GET, independent of clone creation, checkout and saving.
+                // Retry only the specific incomplete native command response, once. Other errors
+                // retain their normal handling, and a second failure is still visible to the user.
+                var retry = attempt == 0 && !MoveItImportRowRetryScope.IsEnabled && ex.StatusCode == HttpStatusCode.InternalServerError
+                    && ex.Message.Equals("MOVEit REST request failed: Missing RepCode value in command response", StringComparison.OrdinalIgnoreCase);
+                _logger.LogWarning("MOVEit REST GET /api/v1/tasks inventory failed (HTTP {StatusCode}); RepCode read retry: {Retry}.",
+                    ex.StatusCode.HasValue ? (int)ex.StatusCode.Value : null, retry);
+                if (!retry) throw;
+                await Task.Delay(TimeSpan.FromMilliseconds(150), cancellationToken);
+            }
+        }
     }
 
     // Retrieves only the documented Task fields needed to calculate Upcoming Runs.
     public async Task<IReadOnlyList<JsonObject>> GetTaskScheduleDefinitionsAsync(CancellationToken cancellationToken = default)
     {
-        const string fields = "ID,Name,Info,Active,Scheduled,Schedules";
+        const string fields = "ID,Name,Info,Active,Scheduled,Schedules,steps";
         var root = await SendForJsonObjectAsync(HttpMethod.Get, $"/api/v1/tasks?fields={Uri.EscapeDataString(fields)}", null, cancellationToken);
         return GetObjectArray(root, "items");
     }

@@ -29,11 +29,14 @@ for(const [query,value,expected]of [
 const nameLeaf={name:'Name',pathText:'Task.Name',readOnly:false};
 for(const [query,value,expected]of [['Name contains invoice','Monthly INVOICE',true],['Name CONTAINS "a=b"','a=b task',true],
  ['Name=""','',true],['Name=""',null,false],['Name=Report','report',true],['Name!=Report','REPORT',false],['Name contains a.*','a.* literal',true],
+ ['Name starts with invoice','INVOICE monthly',true],['Name StArTs WiTh invoice','Monthly INVOICE',false],
+ ['Name starts   with "a.*"','a.* literal',true],['Name starts with "a.*"','abc literal',false],
+ ['Name starts with ""','',true],['Name starts with " quoted"',' quoted text',true],
  ['invoice','INVOICE',true],['Name<z','a',false],['Name>=-2.5','-2',true]])assert.equal(m.compileTreeSearch(query)(nameLeaf,value),expected,query);
 assert.equal(m.compileTreeSearch('Secret=null')({name:'Secret',pathText:'Task.Secret',readOnly:true},null),false,'Masked values cannot match comparisons');
 assert.equal(m.compileTreeSearch('null')({name:'Secret',pathText:'Task.Secret',readOnly:true},null),false,'Masked placeholders are not searchable values');
 assert.equal(m.compileTreeSearch('FTP')({name:'Type',pathText:'Task.steps[0].Source.Type',readOnly:true},'FTP'),true,'Visible read-only values are searchable');
-for(const query of ['DoIfFailure=','DoIfFailure <','Name contains ','Name="open','=1'])assert.throws(()=>m.compileTreeSearch(query),undefined,query);
+for(const query of ['DoIfFailure=','DoIfFailure <','Name contains ','Name starts with ','Name STARTS   WITH','Name starts with "open','Name="open','=1'])assert.throws(()=>m.compileTreeSearch(query),undefined,query);
 const task={original:doc,document:m.clone(doc),leaves};m.set(task.document,['Info','Description'],'new');
 assert.equal(m.changes(task).length,1);assert.equal(m.changes(task)[0].before,' A ');
 assert.equal(m.changes(task),m.changes(task),'Unchanged documents reuse their diff');m.set(task.document,['Info','Description'],'other');assert.equal(m.changes(task)[0].value,'other');m.set(task.document,['Info','Description'],'new');
@@ -53,3 +56,4 @@ const config=read('wwwroot/js/configuration.js');assert.match(config,/taskJsonEd
 const middleware=read('Services/MoveIt/ObjectEditLeaseMiddleware.cs');assert.ok(middleware.includes('or "TaskJsonEditor"'));
 for(const file of ['wwwroot/js/editors/task-json-editor.js','wwwroot/js/editors/task-json-model.js','wwwroot/js/editors/object-edit-lease.js'])new vm.Script(read(file));
 console.log('PASS Task JSON scalar types, literal paths, prototype-safe edits, protected leaves, replacements, recovery, local-only changes, gate, permissions and shared checkout integration.');
+

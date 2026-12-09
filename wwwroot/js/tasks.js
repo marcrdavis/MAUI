@@ -105,7 +105,20 @@
                 showNativeEditorStatus('The MAUI Task Editor is unavailable. Reload MAUI and try again.', 5000, 'error');
                 return false;
             }
-            return traditionalTaskEditor.open(taskId, taskName, taskType);
+            if (taskEditorOpening) return false;
+            taskEditorOpening = true;
+            clearTaskRefreshTimer();
+            try {
+                // Finish an already-started page read before the editor establishes its state.
+                await taskRefreshPromise;
+                return await traditionalTaskEditor.open(taskId, taskName, taskType);
+            } finally {
+                taskEditorOpening = false;
+                if (!isTaskEditorActive()) {
+                    if (taskRefreshPending) void refreshTaskGrid(false);
+                    else scheduleTaskGridRefresh();
+                }
+            }
         }
         return launchNativeTaskEditor(taskId, taskName, popup);
     }
@@ -553,9 +566,10 @@
     const cloneTaskSpinner = cloneTaskDialog?.querySelector('[data-clone-task-spinner]');
     const cloneTaskSubmitLabel = cloneTaskDialog?.querySelector('[data-clone-task-submit-label]');
     let cloneTaskBusy = false;
+    let cloneTaskCreationUncertain = false;
     let cloneTaskSource = null;
     const updateCloneTaskAction = window.MauiModalUI.watchAction(cloneTaskDialog, cloneTaskSubmit,
-        () => !cloneTaskBusy && Boolean(cloneTaskSource),
+        () => !cloneTaskBusy && !cloneTaskCreationUncertain && Boolean(cloneTaskSource),
         () => Boolean(cloneTaskName?.value.trim()) && cloneTaskName.value.trim().length <= 254);
 
     // Purpose: Opens Clone Task with the requested default name.
@@ -577,6 +591,7 @@
 
     // Purpose: Resets Clone Task state after the dialog closes.
     function resetCloneTaskDialog() {
+        cloneTaskCreationUncertain = false;
         setCloneTaskBusy(false);
         cloneTaskSource = null;
         if (cloneTaskName) cloneTaskName.value = '';
@@ -586,6 +601,8 @@
     // Purpose: Applies the standard MAUI busy treatment to Clone Task.
     function setCloneTaskBusy(busy) {
         cloneTaskBusy = Boolean(busy);
+        if (cloneTaskBusy) clearTaskRefreshTimer();
+        else scheduleTaskGridRefresh();
         if (cloneTaskName) cloneTaskName.readOnly = cloneTaskBusy;
         if (cloneTaskCancel) cloneTaskCancel.disabled = cloneTaskBusy;
         if (cloneTaskClose) cloneTaskClose.disabled = cloneTaskBusy;
@@ -609,9 +626,9 @@
         cloneTaskError.hidden = true;
     }
 
-    // Purpose: Clones the selected Task through MAUI's export/import pipeline and opens the new Task in the native editor.
+    // Clones the selected Task once and opens the preferred editor after creation is acknowledged.
     async function submitCloneTask() {
-        if (cloneTaskBusy || !cloneTaskSource) return;
+        if (cloneTaskBusy || cloneTaskCreationUncertain || !cloneTaskSource) return;
         hideCloneTaskError();
         const newTaskName = String(cloneTaskName?.value || '').trim();
         if (!newTaskName) {
@@ -637,14 +654,17 @@
         }
 
         setCloneTaskBusy(true);
+        let createdTaskId = '';
         try {
+            await taskRefreshPromise;
             const result = await fetchJson(endpoint('cloneTaskUrl'), {
                 method: 'POST',
                 body: JSON.stringify({ taskId: source.taskId, newTaskName })
             });
             const taskId = String(result?.taskId || '').trim();
             const taskName = String(result?.taskName || newTaskName).trim();
-            if (!taskId) throw new Error('MOVEit created the cloned Task but did not return a Task ID.');
+            if (result?.success !== true || !taskId) throw new Error('The clone acknowledgement was incomplete. Inspect Tasks before creating another copy.');
+            createdTaskId = taskId;
 
             const warning = String(result?.warning || '').trim();
             cloneTaskDialog?.close();
@@ -655,8 +675,17 @@
             await refreshTaskGrid(true);
         } catch (error) {
             closeReservedPopup(reservedPopup);
+            if (createdTaskId) {
+                showNativeEditorStatus(`Cloned Task ${createdTaskId} was created, but its editor could not open: ${error?.message || 'Unknown error.'}`, 5000, 'error', 'page');
+                void refreshTaskGrid(true);
+                return;
+            }
+            cloneTaskCreationUncertain = Boolean(error?.payload?.outcomeUnknown || error?.payload?.moveItSaved
+                || !error?.status || error.status >= 500 || [408, 429].includes(error.status));
             setCloneTaskBusy(false);
-            showCloneTaskError(error?.message || 'Unable to clone the Task.');
+            showCloneTaskError((error?.message || 'Unable to clone the Task.')
+                + (cloneTaskCreationUncertain ? ' Close this dialog and inspect Tasks before creating another copy.' : ''));
+            if (cloneTaskCreationUncertain) void refreshTaskGrid(true);
         }
     }
 
@@ -2810,6 +2839,23 @@
     let taskRefreshPaused = false;
     let taskRefreshInFlight = false;
     let taskRefreshTimer = 0;
+    let taskEditorOpening = false;
+    let taskRefreshPending = false;
+    let taskRefreshPendingForce = false;
+    let taskRefreshPromise = Promise.resolve();
+
+    function isTaskEditorActive() {
+        return cloneTaskBusy || taskEditorOpening || Boolean(document.querySelector('[data-traditional-task-editor-dialog][open]'));
+    }
+
+    function finishTaskGridRefresh() {
+        setRefreshBusy(false);
+        if (taskRefreshPending && !isTaskEditorActive()) {
+            queueMicrotask(() => { void refreshTaskGrid(false); });
+        } else {
+            scheduleTaskGridRefresh();
+        }
+    }
 
     // Formats the server's UTC refresh timestamp in the browser's local time zone.
     function formatLastRefresh(value) {
@@ -2841,7 +2887,7 @@
     // Schedules the next refresh from the completion of the prior request so slow network calls never overlap.
     function scheduleTaskGridRefresh(delayMs = uiTaskRefreshSeconds * 1000) {
         clearTaskRefreshTimer();
-        if (uiTaskRefreshSeconds <= 0 || taskRefreshPaused || document.hidden) return;
+        if (uiTaskRefreshSeconds <= 0 || taskRefreshPaused || document.hidden || isTaskEditorActive()) return;
         taskRefreshTimer = window.setTimeout(() => {
             if (taskPreflightBusy || document.querySelector('[data-host-test-dialog][aria-busy="true"]')) {
                 scheduleTaskGridRefresh(1000);
@@ -2948,17 +2994,31 @@
             if (refreshRecommended) {
                 window.setTimeout(() => refreshTaskGrid(false), 0);
             } else {
-                scheduleTaskGridRefresh();
+                finishTaskGridRefresh();
             }
         }
     }
 
     // Automatic refresh polls MAUI through the shared cache contract; only Refresh Now forces a live MOVEit read.
-    async function refreshTaskGrid(forceRefresh) {
+    function refreshTaskGrid(forceRefresh) {
         if (!taskGrid) return;
         // A completed edit must invalidate search data even when another row refresh is in flight.
         if (forceRefresh) taskGrid.dispatchEvent(new CustomEvent('maui:task-filename-search-invalidated'));
-        if (taskRefreshInFlight) return;
+        taskRefreshPending = true;
+        taskRefreshPendingForce ||= Boolean(forceRefresh);
+        if (isTaskEditorActive()) {
+            clearTaskRefreshTimer();
+            return Promise.resolve();
+        }
+        if (taskRefreshInFlight) return taskRefreshPromise;
+        const force = taskRefreshPendingForce;
+        taskRefreshPending = false;
+        taskRefreshPendingForce = false;
+        taskRefreshPromise = runTaskGridRefresh(force);
+        return taskRefreshPromise;
+    }
+
+    async function runTaskGridRefresh(forceRefresh) {
         closeTaskRowActionMenu();
         setRefreshBusy(true);
         clearTaskRefreshTimer();
@@ -2975,8 +3035,7 @@
             console.warn('Task grid refresh failed.');
             if (!window.MauiMoveItGridConnection?.isHandled(error)) showNativeEditorStatus(`Task refresh failed: ${error.message}`, 5000, 'error', 'page');
         } finally {
-            setRefreshBusy(false);
-            scheduleTaskGridRefresh();
+            finishTaskGridRefresh();
         }
     }
 
@@ -3002,7 +3061,7 @@
 
     setLastRefresh(refreshControl?.dataset.lastRefreshUtc || '');
     updateRefreshPauseUi();
-    loadInitialTaskGrid();
+    taskRefreshPromise = loadInitialTaskGrid();
 
     // Stops polling MOVEit while the browser tab is hidden. Returning to the Tasks tab performs an immediate catch-up refresh.
     document.addEventListener('visibilitychange', () => {

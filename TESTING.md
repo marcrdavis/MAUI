@@ -1,8 +1,8 @@
 # MAUI Testing Guide
 
-- **Version:** `0.18.587-RC3`
+- **Version:** `0.18.594-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261203`
+- **Build:** `20261208`
 - **Database schema / configuration version:** `2` / `1`
 
 > **Release Candidate 3 — not the final release.** Bugs and regressions may remain. Passing CI validates the covered contracts and fixtures; it does not certify the candidate as bug-free or replace testing against your MOVEit environment.
@@ -15,11 +15,17 @@ The development regression suite runs outside IIS. Automated tests use fixtures,
 
 ### Current validation
 
-**0.18.587-RC3 validation:** The Windows workflow checks Debug/Release builds, the full xUnit suite, package isolation and rendered editor workflows. Run `node MoveItAutomationUI.Tests/Browser/modal-scroll-browser.cjs` on Edge/Chromium. It reproduces native inner-scroll retention before loading the production shared modal script, then verifies root and nested scroll surfaces, first display of hidden/async bodies, tab revisits, visible-row refresh/validation, nested/dynamic dialogs, non-modal show, rapid reopen, canceled openings, text/selection/focus preservation and light/dark desktop/mobile layouts. Existing Browse, checkout and editor suites remain in the gate. Fixtures do not contact a live MOVEit server.
+**0.18.594-RC3 coverage:** Existing separator cases remain shared by C# and JavaScript. Additional regressions cover canonical-string reuse, collapse-mode behavior and indexed native-ID matching across reordered, duplicate and blank IDs. The complete Debug/Release, packaging and registered browser workflow remains the release gate; documentation checks verify all seven guide banners, local links/anchors and retained history anchors. No live MOVEit testing is implied.
+
+A passing build does not establish vendor support for the target runtime; review the [.NET lifecycle finding](README.md#runtime-support-status).
+
+**MOVEit UNC notification acceptance:** Before testing arrival-triggered tasks on **2025.1.13 or affected 2026.x builds**, review the [Progress defect advisory](UPGRADE.md#moveit-unc-file-notification-defect). A leading `/` or `\` in a relative UNC Folder can prevent notifications. Confirm the applicable vendor hotfix or the January 2027 service-pack correction, then create a new file and observe an automatic task start without Run Now. MAUI separator correction does not remove leading separators or substitute for the engine fix. Preserve full Host Resource UNC values.
+
+**Folder separator acceptance:** In Traditional, Advanced (including nested Source/Destination steps) and Sync A/B, type/paste mixed separators and Save or allow Auto Save. Verify UNC folders use `\` and remote folders use `/`, with the intended leading/trailing separators and macro arguments retained. Browse a root, child and parent from every caller; confirm selecting a file keeps its literal filename. Prepare Quick Transfer twice with equivalent separators and verify preparation reuse. Preview and execute CSV/XLSX imports against resolved Hosts, including full UNC paths that match/mismatch the Host Resource. Confirm unchanged Tasks open cleanly, unrelated actions preserve folders, and concurrent-change/checkout errors still block unsafe saves.
 
 **Modal scroll acceptance:** Open a long modal (Configuration, Task/Host Editor, Information, Report or Import), scroll its body and any internal list, close it and reopen it: vertical positions should start at the top. Visit a previously used hidden tab or wait for a loading body to appear; its first display in that opening should also start at the top. Scroll, refresh, validate and revisit tabs without closing: the active opening should retain user scroll. Opening a child modal must not move its parent or the page behind it. Confirm the existing Browse list also resets after folder navigation.
 
-**Previous application baseline (0.18.583-RC3):** [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/45475169092) passed for commit `11e7471bb281aabc6a7c19ae3247c8f33d8c50f4`. Debug and Release each passed **2,945 xUnit tests**; package and browser checks passed, including **3,765 Task Editor checks**. This is historical validation, not the current release's workflow result.
+**Previous verified baseline (0.18.593-RC3):** [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/47913605959) passed for commit `0d8d2da6afe0c74100af89595c85a147d7599f30`: Debug and Release each passed **3,142 xUnit tests**, all registered package/browser checks passed, and the Task Editor suite passed **4,282 checks**. This is baseline evidence, not a claim that the maintenance candidate or a live MOVEit server has passed.
 
 **Quick Start documentation acceptance:** Follow [README Quick Start](README.md#quick-start-with-visual-studio) on a separate Windows development computer with the compatible COM API. On a fresh checkout, create only the missing `appsettings.json` as `{}`, launch the **https** project profile at `https://localhost:7184`, complete Initial Setup with SQLite, and verify first sign-in, Dashboard, All Tasks and All Hosts. Use MAUI editor preferences without the browser integration for MAUI-only editing. Complete this acceptance check against your development or QA MOVEit server.
 
@@ -36,131 +42,7 @@ Reporting API regressions exercise the real anonymous CSV action over HTTP at ro
 Run the focused checks with `dotnet test --filter FullyQualifiedName~ReportApiTests` and `node MoveItAutomationUI.Tests/Browser/report-api-access.cjs`. The Windows workflow includes both alongside the existing regression suite.
 
 
-Use [Windows CI for ReportingAPI](https://github.com/marcrdavis/MAUI-RC2/actions/workflows/maui-build.yml?query=branch%3AReportingAPI) and select the run for the release commit being tested.
-
-### v0.18.549 validation
-
-Source commit `bc3dadc60cad2a07079fc4a97e767327bb347233` for **0.18.549-RC3, build 20261116** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/43929802580) for Debug and Release. The 14 Records checks cover Fetch Next, Fetch All, refresh, scoped requests, and the Run Report modal.
-
-### v0.18.544 validation
-
-The [Environment Copy security fix](https://github.com/marcrdavis/MAUI-RC2/commit/6679fc9fb3b9b6965be05e032cc5b37bea02acfe) passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/43234065994) for Debug and Release, including xUnit and Edge checks. The journal regressions cover invalid operation IDs, existing report and recovery filenames, and ownership checks.
-
-Source commit `17e5d9a6d6511cbd6575b4e7797724e53fc7f939` for **0.18.544-RC3, build 20261110** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42842122352/attempts/2). Debug and Release each passed **2,849 xUnit tests**, and the **3,167 Task Editor Edge checks** passed. The notification fixture delays setup to check the Add layout, the inline dropdown state, and isolation after reopening the modal. The Release job passed on rerun after an Edge cleanup failure in the first attempt.
-
-### v0.18.543 validation
-
-Source commit `0a2d43438630d0d406688e3d9b193ddd05401c48` for **0.18.543-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42745867999). Debug and Release each passed **2,849 xUnit tests**. Release built with zero warnings or errors. The notification checks cover Add, Update, Remove, and preserving recipients. The **3,167 Task Editor Edge checks** include saving the clone with its own checkout and revision while another editor open is attempted.
-
-### v0.18.542 validation
-
-Source commit `fdb44db059dd38d8479af459632173b31bc001c7` for **0.18.542-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42725672798). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The **3,160 Task Editor** and **334 Groups and Permissions** Edge checks passed. They cover the default SMTP Host and its saved value in all three task editors, the empty selection with zero or multiple hosts, and the two-row description in Edit Resource Group.
-
-### v0.18.541 validation
-
-Source commit `35df5c8d921f7cb80d072624dc46e0ceba9d02dc` for **0.18.541-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42693995023). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The **43 Grid JSON Edge checks** and package validation passed. The Tasks grid JSON search checks cover AND, OR, precedence, quoted values and matching multiple fields of one task.
-
-### v0.18.540 validation
-
-Source commit `5d4f82c5439732cf8423252ee6aad26341c8d014` for **0.18.540-RC3, build 20261108** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42557815305). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The task state regression covers enabling unscheduled tasks from a single selection and a mixed bulk selection, the refreshed grid state, and the incomplete-task guard. The Edge and release package checks also passed.
-
-### v0.18.539 validation
-
-Source commit `b3df5bccd8b3c5affc5d889cc629ab0c1ddb4526` for **0.18.539-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42387138915). Debug and Release each passed **2,840 xUnit tests**. Release built with zero warnings or errors. The **195 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management checks cover automatic recovery, retry exhaustion, manual reload, and the card loading state. Broker tests cover abandoned inventory reads and late replies.
-
-### v0.18.538 validation
-
-Source commit `989b4a7a7890af5d2baa773ce7c728a59c15be2d` for **0.18.538-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42379531694). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **184 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management fixture held requests open to verify that Find leaves the selected group visible and that the footer reports progress through membership verification.
-
-### v0.18.537 validation
-
-Source commit `998275de46b918a75a409a404f3e87b604cd7607` for **0.18.537-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42377567736). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **171 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management checks covered cancellation, successful additions, partial failure and retry, and the 14-group and 10-member scroll limits. The modal and both tables were also reviewed in the browser screenshots.
-
-### v0.18.536 validation
-
-Source commit `9a55fd4029de8bc2b9c17da7f95374493f68d999` for **0.18.536-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42344509526). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **153 User Management browser checks**, **3,152 Task Editor checks**, package checks, and **20 isolation probes** passed. Reviewed the divider and button spacing with results in light mode and the bordered empty row in narrow dark mode.
-
-### v0.18.535 validation
-
-Application and test commit `79963fbb8ad15ff50347a3b01d26dba8fc279954` for **0.18.535-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42342659600). Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. Both configurations passed all **2,838 xUnit tests** with zero failures or skips. The **153 User Management browser checks**, **3,152 Task editor checks**, package checks, and **20 isolation probes** passed.
-
-The User Management fixture covered local partial search, scoped domain prefix search, exact SID lookup, persistent Find results, checked additions, a failure after a completed add, and removal cancellation and retry in the MAUI modal. Reviewed the results table, modal, and narrow dark screenshots. The separately packaged 1.0.5 service passed static source and archive checks. Run its included Windows tests to validate native accounts, live directory queries, and TLS recovery on the target host.
-
-### v0.18.534 validation
-
-Application and test commit `25d0dee3955a389311ad6bc505538dd7be2e065a` for **0.18.534-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42338502154). Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. All **2,838 xUnit tests** passed in each configuration with zero failures or skips. The **129 User Management browser checks**, **3,152 Task editor checks**, package checks, and **20 isolation probes** passed.
-
-Coverage verifies that MAUI forwards local users and groups and supplies upgrade guidance when the service returns the domain-only error. Native membership failures retain their message and outcome flag. The rendered Experimental card shows the broker URL without the removed note. Use the separately deployed 1.0.4 service to verify membership on the Automation server.
-
-### v0.18.533 validation
-
-Application and test commit `414fedce0eea4d6229ba29e1a499f467403c898f` for **0.18.533-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42336446446) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. All **2,833 xUnit tests** passed in each configuration with zero failures or skips. The **129 User Management browser checks**, **3,152 Task editor checks**, and existing browser and package suite passed. All **20 isolation probes** remained on disk and were excluded from the assembly and package. MAUI's assembly metadata passed verification.
-
-The browser fixture exercised first-open loading, Reload Groups, protected group exclusion, the centered spinner, local account selection, both deletion restrictions, and recovery after connection errors. It also verified uncertain write handling and rejection of stale settings responses. Reviewed the desktop loading and narrow dark screenshots. The separate Windows Service 1.0.4 package passed static and archive checks. Its Windows build and live SAM, directory, and MOVEit operations require the tests included with the service package.
-
-### v0.18.532 validation
-
-Application/test commit `40cb4c992301c385434aebbc0dadfd9f200f131a` for **0.18.532-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42327516053) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug; Release built with **zero warnings/errors**. All **2,833 xUnit tests in each configuration** passed with none failed/skipped, together with **98 User Management browser checks**, **3,152 Task editor checks** and the existing browser/package suite. All **20 isolation probes** remained present and excluded; MAUI assembly metadata remained intact. Reviewed the updated Settings screenshot.
-
-The new regressions start a real TLS 1.2 Kestrel listener using the production HTTPS configuration and verify that it requests and receives the offered client certificate. Root and `/MAUI` routes return static base information without browser login, while missing/untrusted certificates and browser cookies cannot authorize poll/result actions. Browser cookie login still works. Fixture-only certificate pins do not modify OS trust stores or production validation; the production handler rejects the fixture's enrolled but untrusted certificate.
-
-These checks exercise actual local TLS negotiation, not the separately built Windows Service, live PKI/revocation infrastructure, IIS/IIS Express configuration, LocalSystem permissions or native Windows/domain/MOVEit operations. Complete the optional-feature acceptance below in the target environment. This result-recording follow-up changes documentation only.
-
-### v0.18.531 validation
-
-Application/test commit `a796c727a62ce3ad51fc2e85122b4e9d1dc74d07` for **0.18.531-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42324592947) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug; Release built with zero warnings/errors. All **2,831 xUnit tests in each configuration** passed with none failed/skipped, plus **98 User Management browser checks**, **3,152 Task editor checks** and the complete existing browser/package suite. All **20 isolation probes** remained on disk and excluded; MAUI's assembly metadata remained intact.
-
-New coverage verifies certificate-only settings, automatic computer-name discovery scoped to the certificate/connection, wrong-computer rejection for outstanding commands/results, root/virtual application endpoint addresses using the current origin/port, removed controls and unchanged inline management/error handling. The final screenshots were reviewed. This result-recording follow-up changes documentation only.
-
-The separate Windows Service source package requires only broker URL and certificate SHA-256. Static source/lexical/XML/JSON/package checks passed; the included Windows settings test was updated. No separate service compilation, SCM operation, Windows group/AD mutation or live IIS/client-certificate exchange was run here; complete its Windows build/native acceptance separately.
-
-### v0.18.530 validation
-
-Application/test commit `f8ff304182d2277bb73f0fddeddf90bc45263b64` for **0.18.530-RC3, build 20261106** on `feature/moveit-user-management-ui` passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42312563950). Visual Studio rebuilt both projects in Debug. Release built with **zero warnings/errors**. All **2,824 xUnit tests in each configuration** passed with none failed/skipped, together with the complete browser/package suites: **90 inline Local Groups UI checks**, **3,152 Task editor checks**, and all 20 isolation probes retained and excluded.
-
-The new response regressions simulate a successful native write followed by truncated JSON, an HTML success response or a null acknowledgement. Verify that entered values remain, another write is blocked, refresh reads the saved value and the original write is never resent. Failed directory reads remain retryable. Live Windows Service, IIS/mTLS, directory and MOVEit acceptance remains separate; see the optional-feature acceptance below. This result-recording follow-up changes documentation only.
-
-### Previous feature validation
-
-Application/test/workflow commit `c5651196359375e837bbd974780968c4c14bfbb2` for **0.18.530-RC3, build 20261106** on `feature/moveit-user-management-ui` passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42290821945). Visual Studio rebuilt both projects in Debug. Release built with **zero warnings/errors**. All **2,824 xUnit tests in each configuration** passed with none failed/skipped, together with the complete browser/package suites: **67 inline Local Groups UI checks**, **3,152 Task editor checks**, and the existing editor, import, rename, settings, permissions, package/publish and isolation regressions. All **20 isolation probes** remained present and excluded; MAUI's generated assembly metadata remained intact.
-
-The final Local Groups screenshots were reviewed in light/dark themes at desktop and narrow widths. The optional feature uses the separately delivered Windows Service protocol; this solution does not include or rebuild that service. These fixtures do not validate a live Windows group write, domain directory, IIS/mTLS deployment or MOVEit server. Complete the optional-feature acceptance steps below. This result-recording follow-up changes documentation only; other branch CI is not evidence for this implementation.
-
-### Previous master validation
-
-Application/test commit `b2b53326d0f47132110f1ecd1da4f6fa5aa60734` for **0.18.529-RC3, build 20261105** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42122499166). Visual Studio rebuilt both solution projects in Debug. Release built with zero warnings/errors. All **2,784 xUnit tests in each configuration** passed with none failed/skipped, along with the full browser and package/publish suites. The Task editor suite passed **3,152 checks**, including Traditional/Advanced parameter scope routing, inherited overrides, secure/blank values, Global reads and the narrow Advanced Description column.
-
-All **20 isolation probes** remained on disk and were excluded from the application/packages; MAUI's generated assembly metadata remained intact. The Release job passed on retry after its first attempt completed the Host Rename assertions but could not stop the test browser. This result-recording follow-up changes documentation only. No live MOVEit or deployed IIS validation is claimed.
-
-### Previous build validation
-
-Application/test/workflow commit `37da63d2e34fbc2da88a408963b1177dce1a3e7e` for **0.18.528-RC3, build 20261105** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42072156374). Visual Studio rebuilt both solution projects in Debug with the leftover-file probes present. The Release command-line build reported zero warnings/errors. All **2,775 xUnit tests in each configuration** passed, with none failed/skipped, and the full Release Node/Edge and package/publish suites passed.
-
-The isolation checks verified all **20 synthetic probe files remained on disk** after the Debug rebuild and Release build/publish. The probes include Tools source, generated Core/Contracts/Service assembly attributes, held-feature source/tests/Razor views, generic nested bin/obj files, resources and web/integration assets. None entered the application DLL or packages, and MAUI's own generated assembly version remained correct. The solution still contains only MAUI and its existing test project.
-
-This result-recording follow-up changes documentation only. No live MOVEit or deployed IIS validation is claimed.
-
-### Historical validation
-
-<a id="validation-recorded-for-018496-rc3"></a>
-<a id="validation-recorded-for-018497-rc3"></a>
-<a id="validation-recorded-for-018498-rc3"></a>
-<a id="validation-recorded-for-018499-rc3"></a>
-<a id="validation-recorded-for-018500-rc3"></a>
-<a id="validation-recorded-for-018501-rc3"></a>
-<a id="validation-recorded-for-018502-rc3"></a>
-<a id="validation-recorded-for-018503-rc3"></a>
-<a id="validation-recorded-for-018504-rc3"></a>
-<a id="validation-recorded-for-018505-rc3"></a>
-<a id="validation-recorded-for-018506-rc3"></a>
-<a id="validation-recorded-for-018507-rc3"></a>
-
-<a id="validation-recorded-for-018495-rc3"></a>
-<a id="validation-recorded-for-018494-rc3"></a>
-<a id="validation-recorded-for-018493-rc3"></a>
-<a id="validation-recorded-for-018492-rc3"></a>
-
-Earlier exact build results are retained in the changelog: [0.18.495](CHANGELOG.md#018495-rc3-validation), [0.18.494](CHANGELOG.md#018494-rc3-validation) and [0.18.493](CHANGELOG.md#018493-rc3-validation). The 0.18.493 record covers the preceding checkout changes and their test-project compile fixes. Historical results do not validate later code by implication.
+Use the [MAUI Build and Tests workflow](https://github.com/marcrdavis/MAUI-RC2/actions/workflows/maui-build.yml) and select the run for the exact candidate commit. Earlier branch/build records are retained under [historical validation records](#historical-validation-records).
 
 ### Project layout and CI
 
@@ -201,6 +83,7 @@ node MoveItAutomationUI.Tests/Browser/host-editor-captured-profiles-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/task-spreadsheet-import-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/host-editor-save-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/task-editor-host-sort-run-as-of-smoke.cjs
+node MoveItAutomationUI.Tests/Browser/host-folder-path-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/upgrade-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/object-edit-lease-smoke.cjs
 node MoveItAutomationUI.Tests/Browser/resource-create-return-smoke.cjs
@@ -317,7 +200,7 @@ Automated tests deliberately do not replace live product validation. Before a pu
 
 ### Task JSON Editor acceptance
 
-- In Edit Values, search plain text and expressions such as `DoIfFailure=1`, `RetryCount>=3`, `Name contains invoice` and `Task.NextActions.NextAction[*].DoIfFailure!=0`. Verify only matching Tasks/instances appear and the footer counts matching Tasks, including zero matches. Check empty/invalid input, quoted empty strings, case-insensitive text and numeric ordered comparisons. Searching must not make new server calls or change the underlying selected set.
+- In Edit Values, search plain text and expressions such as `DoIfFailure=1`, `RetryCount>=3`, `Name contains invoice`, `Path starts with "/"` and `Task.NextActions.NextAction[*].DoIfFailure!=0`. Verify only matching Tasks/instances appear and the footer counts matching Tasks, including zero matches. Check empty/invalid input, quoted empty strings, case-insensitive text and numeric ordered comparisons. Searching must not make new server calls or change the underlying selected set.
 - Verify Reload Tasks is before Expand All and that individual Reload Task buttons are absent. Reload must include Tasks hidden by the search. Cancel the discard prompt and retain staged edits; accept it and verify current server definitions, reset Find/Replace and updated counts. A failed reload must not leave stale editable definitions; retry, duration checkout and close/reopen must remain reliable.
 
 Enable Task JSON Editor under Experimental, save configuration and reload Tasks. Verify it is absent when off and denied without Task Edit access. Select mixed Traditional/Advanced/Sync Tasks; confirm collapsed trees, protected IDs/credentials, typed edits and unchanged fields. Find OnlyUntilFirstSuccess, preview 0 to 1, uncheck matches, apply locally, review and save. Verify full-batch validation precedes writes, saved values match MOVEit, failed Tasks are highlighted and unaffected saves are not repeated. Test both checkout modes, close/abandonment cleanup, administrator override, concurrent edits, a lost save response and an overnight Schedule pair. Validate all changed Tasks in MOVEit before running them. The session limits are 100 Tasks / 16 MiB total, 1 MiB / 20,000 nodes per Task and 2,000 changes per Task.
@@ -363,7 +246,7 @@ Use disposable Tasks/Hosts on the actual MOVEit build and both MOVEit administra
 
 ### Tasks and Hosts JSON grid search acceptance
 
-- On Tasks and Hosts, verify ordinary text searches and textbox hints are unchanged. A case-insensitive `JSON:` prefix alone activates element/value search; try `JSON: DoIfFailure=1` and equivalent fields present in the selected Host type. Test `<`, `<=`, `=`, `>=`, `>`, `!=`, `contains`, numeric/Boolean flags, case-insensitive text and nested paths. Only matching objects should enter the existing column filters, sorting, paging, selection, export and print results.
+- On Tasks and Hosts, verify ordinary text searches and textbox hints are unchanged. A case-insensitive `JSON:` prefix alone activates element/value search; try `JSON: DoIfFailure=1` and equivalent fields present in the selected Host type. Test `<`, `<=`, `=`, `>=`, `>`, `!=`, `contains`, `starts with`, numeric/Boolean flags, case-insensitive text and nested paths. Only matching objects should enter the existing column filters, sorting, paging, selection, export and print results.
 - In Tasks, restrict Type to Traditional and search `JSON:NONE(NextActions.NextAction[*], Type=Email AND DoIfFailure=1)`. Include Tasks with no actions, success-only email and success email plus a separate failure Run Task action; exclude Tasks with a failure email, including one enabled for both success and failure. `ANY` must return the complement for the same predicate. Check array and singleton actions, quoted values and outer `AND`/`OR`. Confirm a failed definition read blocks completed results instead of matching `NONE`. Existing `DoIfFailure=0`/`!=1` and unscoped `AND` retain their previous existential behavior. Host/JSON Editor syntax, controls and search hints remain unchanged.
 - Confirm the experimental JSON Editor toggle does not control grid search. Use ordinary/read-only and administrator sessions; credentials and secure Parameter values must not appear in searchable projections, and the reads must not acquire edit checkout or write definitions.
 - Change/clear the query during delayed reads, close/navigate/reopen, and edit or manually refresh while another row refresh is in flight. Obsolete results must not replace current matches, failed/incomplete reads must not look like successful empty results, and forced refresh must invalidate definitions even when a grid refresh is already running.
@@ -1075,3 +958,132 @@ Run the xUnit suite with `MAUI_SYNC_EDITOR_FIXTURE_PATH` set to the existing edi
 
 Verify both Source and Destination browsing in Traditional/Advanced editors and both Sync folders for every supported Host. Native Files.File entries with IsDir set must render as folders, double-click must navigate without changing the filename, choosing the current folder must update only the path, and Undo must restore it. Real files must still select their filename. Cover local drive/UNC paths, FTP and FTPS, SFTP, MOVEit Transfer and cloud folder listings; retain root bucket/container/library selectors and unsupported-Host restrictions. Validate numeric/Boolean/string flags, absent flags with separate directory/file collections, scalar/single/array entries, explicit native paths, folder size suppression and dot-name handling. Confirm native browse requests still include files and acquired checkouts release normally.
 
+## Historical validation records
+
+These records describe their named builds only. Use [current validation](#current-validation) and the exact candidate workflow for release decisions.
+
+**Previous application baseline (0.18.583-RC3):** [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/45475169092) passed for commit `11e7471bb281aabc6a7c19ae3247c8f33d8c50f4`. Debug and Release each passed **2,945 xUnit tests**; package and browser checks passed, including **3,765 Task Editor checks**. This is historical validation, not the current release's workflow result.
+
+### v0.18.549 validation
+
+Source commit `bc3dadc60cad2a07079fc4a97e767327bb347233` for **0.18.549-RC3, build 20261116** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/43929802580) for Debug and Release. The 14 Records checks cover Fetch Next, Fetch All, refresh, scoped requests, and the Run Report modal.
+
+### v0.18.544 validation
+
+The [Environment Copy security fix](https://github.com/marcrdavis/MAUI-RC2/commit/6679fc9fb3b9b6965be05e032cc5b37bea02acfe) passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/43234065994) for Debug and Release, including xUnit and Edge checks. The journal regressions cover invalid operation IDs, existing report and recovery filenames, and ownership checks.
+
+Source commit `17e5d9a6d6511cbd6575b4e7797724e53fc7f939` for **0.18.544-RC3, build 20261110** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42842122352/attempts/2). Debug and Release each passed **2,849 xUnit tests**, and the **3,167 Task Editor Edge checks** passed. The notification fixture delays setup to check the Add layout, the inline dropdown state, and isolation after reopening the modal. The Release job passed on rerun after an Edge cleanup failure in the first attempt.
+
+### v0.18.543 validation
+
+Source commit `0a2d43438630d0d406688e3d9b193ddd05401c48` for **0.18.543-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42745867999). Debug and Release each passed **2,849 xUnit tests**. Release built with zero warnings or errors. The notification checks cover Add, Update, Remove, and preserving recipients. The **3,167 Task Editor Edge checks** include saving the clone with its own checkout and revision while another editor open is attempted.
+
+### v0.18.542 validation
+
+Source commit `fdb44db059dd38d8479af459632173b31bc001c7` for **0.18.542-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42725672798). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The **3,160 Task Editor** and **334 Groups and Permissions** Edge checks passed. They cover the default SMTP Host and its saved value in all three task editors, the empty selection with zero or multiple hosts, and the two-row description in Edit Resource Group.
+
+### v0.18.541 validation
+
+Source commit `35df5c8d921f7cb80d072624dc46e0ceba9d02dc` for **0.18.541-RC3, build 20261109** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42693995023). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The **43 Grid JSON Edge checks** and package validation passed. The Tasks grid JSON search checks cover AND, OR, precedence, quoted values and matching multiple fields of one task.
+
+### v0.18.540 validation
+
+Source commit `5d4f82c5439732cf8423252ee6aad26341c8d014` for **0.18.540-RC3, build 20261108** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42557815305). Debug and Release each passed **2,842 xUnit tests**. Release built with zero warnings or errors. The task state regression covers enabling unscheduled tasks from a single selection and a mixed bulk selection, the refreshed grid state, and the incomplete-task guard. The Edge and release package checks also passed.
+
+### v0.18.539 validation
+
+Source commit `b3df5bccd8b3c5affc5d889cc629ab0c1ddb4526` for **0.18.539-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42387138915). Debug and Release each passed **2,840 xUnit tests**. Release built with zero warnings or errors. The **195 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management checks cover automatic recovery, retry exhaustion, manual reload, and the card loading state. Broker tests cover abandoned inventory reads and late replies.
+
+### v0.18.538 validation
+
+Source commit `989b4a7a7890af5d2baa773ce7c728a59c15be2d` for **0.18.538-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42379531694). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **184 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management fixture held requests open to verify that Find leaves the selected group visible and that the footer reports progress through membership verification.
+
+### v0.18.537 validation
+
+Source commit `998275de46b918a75a409a404f3e87b604cd7607` for **0.18.537-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42377567736). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **171 User Management browser checks**, **3,152 Task Editor checks**, project isolation, and release package validation passed. The User Management checks covered cancellation, successful additions, partial failure and retry, and the 14-group and 10-member scroll limits. The modal and both tables were also reviewed in the browser screenshots.
+
+### v0.18.536 validation
+
+Source commit `9a55fd4029de8bc2b9c17da7f95374493f68d999` for **0.18.536-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42344509526). Debug and Release each passed **2,838 xUnit tests**. Release built with zero warnings or errors. The **153 User Management browser checks**, **3,152 Task Editor checks**, package checks, and **20 isolation probes** passed. Reviewed the divider and button spacing with results in light mode and the bordered empty row in narrow dark mode.
+
+### v0.18.535 validation
+
+Application and test commit `79963fbb8ad15ff50347a3b01d26dba8fc279954` for **0.18.535-RC3, build 20261107** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42342659600). Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. Both configurations passed all **2,838 xUnit tests** with zero failures or skips. The **153 User Management browser checks**, **3,152 Task editor checks**, package checks, and **20 isolation probes** passed.
+
+The User Management fixture covered local partial search, scoped domain prefix search, exact SID lookup, persistent Find results, checked additions, a failure after a completed add, and removal cancellation and retry in the MAUI modal. Reviewed the results table, modal, and narrow dark screenshots. The separately packaged 1.0.5 service passed static source and archive checks. Run its included Windows tests to validate native accounts, live directory queries, and TLS recovery on the target host.
+
+### v0.18.534 validation
+
+Application and test commit `25d0dee3955a389311ad6bc505538dd7be2e065a` for **0.18.534-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42338502154). Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. All **2,838 xUnit tests** passed in each configuration with zero failures or skips. The **129 User Management browser checks**, **3,152 Task editor checks**, package checks, and **20 isolation probes** passed.
+
+Coverage verifies that MAUI forwards local users and groups and supplies upgrade guidance when the service returns the domain-only error. Native membership failures retain their message and outcome flag. The rendered Experimental card shows the broker URL without the removed note. Use the separately deployed 1.0.4 service to verify membership on the Automation server.
+
+### v0.18.533 validation
+
+Application and test commit `414fedce0eea4d6229ba29e1a499f467403c898f` for **0.18.533-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42336446446) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug. Release built with zero warnings or errors. All **2,833 xUnit tests** passed in each configuration with zero failures or skips. The **129 User Management browser checks**, **3,152 Task editor checks**, and existing browser and package suite passed. All **20 isolation probes** remained on disk and were excluded from the assembly and package. MAUI's assembly metadata passed verification.
+
+The browser fixture exercised first-open loading, Reload Groups, protected group exclusion, the centered spinner, local account selection, both deletion restrictions, and recovery after connection errors. It also verified uncertain write handling and rejection of stale settings responses. Reviewed the desktop loading and narrow dark screenshots. The separate Windows Service 1.0.4 package passed static and archive checks. Its Windows build and live SAM, directory, and MOVEit operations require the tests included with the service package.
+
+### v0.18.532 validation
+
+Application/test commit `40cb4c992301c385434aebbc0dadfd9f200f131a` for **0.18.532-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42327516053) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug; Release built with **zero warnings/errors**. All **2,833 xUnit tests in each configuration** passed with none failed/skipped, together with **98 User Management browser checks**, **3,152 Task editor checks** and the existing browser/package suite. All **20 isolation probes** remained present and excluded; MAUI assembly metadata remained intact. Reviewed the updated Settings screenshot.
+
+The new regressions start a real TLS 1.2 Kestrel listener using the production HTTPS configuration and verify that it requests and receives the offered client certificate. Root and `/MAUI` routes return static base information without browser login, while missing/untrusted certificates and browser cookies cannot authorize poll/result actions. Browser cookie login still works. Fixture-only certificate pins do not modify OS trust stores or production validation; the production handler rejects the fixture's enrolled but untrusted certificate.
+
+These checks exercise actual local TLS negotiation, not the separately built Windows Service, live PKI/revocation infrastructure, IIS/IIS Express configuration, LocalSystem permissions or native Windows/domain/MOVEit operations. Complete the optional-feature acceptance below in the target environment. This result-recording follow-up changes documentation only.
+
+### v0.18.531 validation
+
+Application/test commit `a796c727a62ce3ad51fc2e85122b4e9d1dc74d07` for **0.18.531-RC3, build 20261106** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42324592947) on `feature/moveit-user-management-standalone-ui`. Visual Studio rebuilt both projects in Debug; Release built with zero warnings/errors. All **2,831 xUnit tests in each configuration** passed with none failed/skipped, plus **98 User Management browser checks**, **3,152 Task editor checks** and the complete existing browser/package suite. All **20 isolation probes** remained on disk and excluded; MAUI's assembly metadata remained intact.
+
+New coverage verifies certificate-only settings, automatic computer-name discovery scoped to the certificate/connection, wrong-computer rejection for outstanding commands/results, root/virtual application endpoint addresses using the current origin/port, removed controls and unchanged inline management/error handling. The final screenshots were reviewed. This result-recording follow-up changes documentation only.
+
+The separate Windows Service source package requires only broker URL and certificate SHA-256. Static source/lexical/XML/JSON/package checks passed; the included Windows settings test was updated. No separate service compilation, SCM operation, Windows group/AD mutation or live IIS/client-certificate exchange was run here; complete its Windows build/native acceptance separately.
+
+### v0.18.530 validation
+
+Application/test commit `f8ff304182d2277bb73f0fddeddf90bc45263b64` for **0.18.530-RC3, build 20261106** on `feature/moveit-user-management-ui` passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42312563950). Visual Studio rebuilt both projects in Debug. Release built with **zero warnings/errors**. All **2,824 xUnit tests in each configuration** passed with none failed/skipped, together with the complete browser/package suites: **90 inline Local Groups UI checks**, **3,152 Task editor checks**, and all 20 isolation probes retained and excluded.
+
+The new response regressions simulate a successful native write followed by truncated JSON, an HTML success response or a null acknowledgement. Verify that entered values remain, another write is blocked, refresh reads the saved value and the original write is never resent. Failed directory reads remain retryable. Live Windows Service, IIS/mTLS, directory and MOVEit acceptance remains separate; see the optional-feature acceptance below. This result-recording follow-up changes documentation only.
+
+### Previous feature validation
+
+Application/test/workflow commit `c5651196359375e837bbd974780968c4c14bfbb2` for **0.18.530-RC3, build 20261106** on `feature/moveit-user-management-ui` passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42290821945). Visual Studio rebuilt both projects in Debug. Release built with **zero warnings/errors**. All **2,824 xUnit tests in each configuration** passed with none failed/skipped, together with the complete browser/package suites: **67 inline Local Groups UI checks**, **3,152 Task editor checks**, and the existing editor, import, rename, settings, permissions, package/publish and isolation regressions. All **20 isolation probes** remained present and excluded; MAUI's generated assembly metadata remained intact.
+
+The final Local Groups screenshots were reviewed in light/dark themes at desktop and narrow widths. The optional feature uses the separately delivered Windows Service protocol; this solution does not include or rebuild that service. These fixtures do not validate a live Windows group write, domain directory, IIS/mTLS deployment or MOVEit server. Complete the optional-feature acceptance steps below. This result-recording follow-up changes documentation only; other branch CI is not evidence for this implementation.
+
+### Previous master validation
+
+Application/test commit `b2b53326d0f47132110f1ecd1da4f6fa5aa60734` for **0.18.529-RC3, build 20261105** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42122499166). Visual Studio rebuilt both solution projects in Debug. Release built with zero warnings/errors. All **2,784 xUnit tests in each configuration** passed with none failed/skipped, along with the full browser and package/publish suites. The Task editor suite passed **3,152 checks**, including Traditional/Advanced parameter scope routing, inherited overrides, secure/blank values, Global reads and the narrow Advanced Description column.
+
+All **20 isolation probes** remained on disk and were excluded from the application/packages; MAUI's generated assembly metadata remained intact. The Release job passed on retry after its first attempt completed the Host Rename assertions but could not stop the test browser. This result-recording follow-up changes documentation only. No live MOVEit or deployed IIS validation is claimed.
+
+### Previous build validation
+
+Application/test/workflow commit `37da63d2e34fbc2da88a408963b1177dce1a3e7e` for **0.18.528-RC3, build 20261105** passed [Windows CI](https://github.com/marcrdavis/MAUI-RC2/actions/runs/42072156374). Visual Studio rebuilt both solution projects in Debug with the leftover-file probes present. The Release command-line build reported zero warnings/errors. All **2,775 xUnit tests in each configuration** passed, with none failed/skipped, and the full Release Node/Edge and package/publish suites passed.
+
+The isolation checks verified all **20 synthetic probe files remained on disk** after the Debug rebuild and Release build/publish. The probes include Tools source, generated Core/Contracts/Service assembly attributes, held-feature source/tests/Razor views, generic nested bin/obj files, resources and web/integration assets. None entered the application DLL or packages, and MAUI's own generated assembly version remained correct. The solution still contains only MAUI and its existing test project.
+
+This result-recording follow-up changes documentation only. No live MOVEit or deployed IIS validation is claimed.
+
+### Historical validation
+
+<a id="validation-recorded-for-018496-rc3"></a>
+<a id="validation-recorded-for-018497-rc3"></a>
+<a id="validation-recorded-for-018498-rc3"></a>
+<a id="validation-recorded-for-018499-rc3"></a>
+<a id="validation-recorded-for-018500-rc3"></a>
+<a id="validation-recorded-for-018501-rc3"></a>
+<a id="validation-recorded-for-018502-rc3"></a>
+<a id="validation-recorded-for-018503-rc3"></a>
+<a id="validation-recorded-for-018504-rc3"></a>
+<a id="validation-recorded-for-018505-rc3"></a>
+<a id="validation-recorded-for-018506-rc3"></a>
+<a id="validation-recorded-for-018507-rc3"></a>
+
+<a id="validation-recorded-for-018495-rc3"></a>
+<a id="validation-recorded-for-018494-rc3"></a>
+<a id="validation-recorded-for-018493-rc3"></a>
+<a id="validation-recorded-for-018492-rc3"></a>
+
+Earlier exact build results are retained in the changelog: [0.18.495](CHANGELOG.md#018495-rc3-validation), [0.18.494](CHANGELOG.md#018494-rc3-validation) and [0.18.493](CHANGELOG.md#018493-rc3-validation). The 0.18.493 record covers the preceding checkout changes and their test-project compile fixes. Historical results do not validate later code by implication.

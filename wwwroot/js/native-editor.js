@@ -696,7 +696,9 @@
                         body: JSON.stringify({ launchId, objectType: undoIdentity.objectType, objectId: undoIdentity.objectId })
                     });
                     const undoContentType = undoResponse.headers.get('content-type') || '';
-                    const undoPayload = undoContentType.includes('application/json') ? await undoResponse.json() : null;
+                    // The body is not otherwise needed, but malformed JSON must still leave
+                    // Undo disabled rather than presenting an unverified initialization as ready.
+                    if (undoContentType.includes('application/json')) await undoResponse.json();
                     if (undoResponse.ok) editorUndoEnabled = true;
                     else console.warn('MAUI native editor: Undo Last Change initialization was unavailable.');
                 } catch (error) {
@@ -767,3 +769,4 @@
 
     window.MauiNativeEditor = Object.freeze({ open, reserve });
 })();
+

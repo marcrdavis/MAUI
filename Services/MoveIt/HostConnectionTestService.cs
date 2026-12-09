@@ -239,19 +239,19 @@ public sealed class HostConnectionTestService : IHostConnectionTestService
                 }
                 else if (typeCode.Equals(FileSystemShareHostTypeCode, StringComparison.OrdinalIgnoreCase))
                 {
-                    result = await TestFileSystemShareHostAsync(normalizedHostId, definition, token, normalizedDirectory, normalizedMask);
+                    result = await TestFileSystemShareHostAsync(normalizedHostId, definition, token, HostFolderPath.Normalize(typeCode, normalizedDirectory), normalizedMask);
                 }
                 else if (typeCode.Equals(MoveItTransferHostTypeCode, StringComparison.OrdinalIgnoreCase))
                 {
-                    result = await TestMoveItTransferHostAsync(normalizedHostId, definition, token, normalizedDirectory, normalizedMask);
+                    result = await TestMoveItTransferHostAsync(normalizedHostId, definition, token, HostFolderPath.Normalize(typeCode, normalizedDirectory), normalizedMask);
                 }
                 else if (typeCode.Equals(SshHostTypeCode, StringComparison.OrdinalIgnoreCase))
                 {
-                    result = await TestSshHostAsync(normalizedHostId, definition, token, normalizedDirectory, normalizedMask);
+                    result = await TestSshHostAsync(normalizedHostId, definition, token, HostFolderPath.Normalize(typeCode, normalizedDirectory), normalizedMask);
                 }
                 else if (typeCode.Equals(FtpHostTypeCode, StringComparison.OrdinalIgnoreCase))
                 {
-                    result = await TestFtpHostAsync(normalizedHostId, definition, token, normalizedDirectory, normalizedMask);
+                    result = await TestFtpHostAsync(normalizedHostId, definition, token, HostFolderPath.Normalize(typeCode, normalizedDirectory), normalizedMask);
                 }
                 else
                 {
@@ -1338,3 +1338,4 @@ public sealed class HostConnectionTestService : IHostConnectionTestService
         return normalized;
     }
 }
+

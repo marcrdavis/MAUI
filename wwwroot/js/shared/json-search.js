@@ -1,23 +1,23 @@
 /* Shared read-only JSON matching for the Task JSON Editor and Tasks/Hosts grids. */
 (() => {
     'use strict';
-    const comparisonPattern = /^(.+?)(?:\s+(contains)\s+|\s*(<=|>=|!=|=|<|>)\s*)(.*)$/i;
+    const comparisonPattern = /^(.+?)(?:\s+(contains|starts\s+with)\s+|\s*(<=|>=|!=|=|<|>)\s*)(.*)$/i;
     function pathPattern(find) {
         const pattern=find.split('*').map(part=>part.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('.*');
         return new RegExp('^'+pattern+'$','i');
     }
     // Compile once per tree search; comparisons never evaluate JavaScript or query the server.
     // Ordered comparisons are numeric (including numeric strings and Boolean flags).
-    // Text equality and contains are case-insensitive; quoted strings allow an explicit empty value.
+    // Text equality, contains and starts with are case-insensitive; quoted strings allow an explicit empty value.
     function compileTreeSearch(input, root = 'Task') {
         const query=input.trim(), plain=query.toLowerCase();
         if(!query)return ()=>true;
         const expression=query.match(comparisonPattern);
         if(!expression){
-            if(/^[<>=!]/.test(query)||/\scontains\s*$/i.test(query))throw new Error('Enter an element and value, for example DoIfFailure=1.');
+            if(/^[<>=!]/.test(query)||/\s(?:contains|starts\s+with)\s*$/i.test(query))throw new Error('Enter an element and value, for example DoIfFailure=1.');
             return (leaf,value)=>leaf.pathText.toLowerCase().includes(plain)||value!==null&&String(value).toLowerCase().includes(plain);
         }
-        const field=expression[1].trim(), operator=(expression[2]||expression[3]).toLowerCase(), raw=expression[4].trim();
+        const field=expression[1].trim(), operator=(expression[2]||expression[3]).toLowerCase().replace(/\s+/g,' '), raw=expression[4].trim();
         if(!raw)throw new Error('Enter a comparison value, or "" for an empty string.');
         let expected=raw;
         if(raw.startsWith('"')){try{expected=JSON.parse(raw);if(typeof expected!=='string')throw new Error();}catch{throw new Error('Close the quoted comparison value with a double quote.');}}
@@ -33,6 +33,7 @@
             if(!(target?target.test(leaf.pathText):leaf.name.toLowerCase()===fieldName)||leaf.readOnly&&value===null)return false;
             const actualText=String(value).toLowerCase();
             if(operator==='contains')return actualText.includes(expectedText);
+            if(operator==='starts with')return actualText.startsWith(expectedText);
             const actualNumber=numeric(value), numbers=actualNumber!==null&&expectedNumber!==null;
             if(operator==='='||operator==='!='){const equal=numbers?actualNumber===expectedNumber:actualText===expectedText;return operator==='='?equal:!equal;}
             if(!numbers)return false;
@@ -152,3 +153,4 @@
     const pathText = (path, root = 'Task') => root + path.map(part => /^\d+$/.test(part) ? '[' + part + ']' : /^[A-Za-z_$][\w$]*$/.test(part) ? '.' + part : '[' + JSON.stringify(part) + ']').join('');
     window.MauiJsonSearch = { pathPattern, compileTreeSearch, compileTaskSearch, pathText };
 })();
+

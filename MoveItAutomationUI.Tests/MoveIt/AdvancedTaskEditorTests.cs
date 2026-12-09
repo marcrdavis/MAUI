@@ -160,7 +160,7 @@ public sealed class AdvancedTaskEditorTests
         // Native-only and suppressed values are not client-owned fields.
         patches.Steps[0]!["patch"]!.AsObject().Remove("NativeOnly");patches.Steps[0]!["patch"]!.AsObject().Remove("Password");
         AdvancedTaskDefinition.Apply(task,AdvancedTaskDefinition.Project(task["steps"]),patches.Steps,patches.Actions,new TraditionalTaskDefinitionComposer(new TraditionalTaskHostProfileCatalog()));
-        Assert.Equal("/changed",task["steps"]![0]!["Source"]!["Path"]!.ToString());
+        Assert.Equal(@"\changed",task["steps"]![0]!["Source"]!["Path"]!.ToString());
         Assert.Equal("preserved",task["steps"]![0]!["Source"]!["NativeOnly"]!.ToString());
         Assert.Equal("encrypted-value",task["steps"]![0]!["Source"]!["Password"]!.ToString());
     }
@@ -300,7 +300,7 @@ public sealed class AdvancedTaskEditorTests
             return draft;
         }, requireReadback: true);
         foreach (var wrapper in AdvancedTaskDefinition.Flatten(task["steps"]).Where(step => AdvancedTaskDefinition.Kind(step) is "Source" or "Destination"))
-            Assert.Equal("/edited-after-save", wrapper[AdvancedTaskDefinition.Kind(wrapper)]!["Path"]!.ToString());
+            Assert.Equal(@"\edited-after-save", wrapper[AdvancedTaskDefinition.Kind(wrapper)]!["Path"]!.ToString());
         Assert.Equal("24", task["NextEID"]!.ToString());
         var lifecycle = new[] { nameof(IMoveItRestClient.CheckoutTaskV0Async), nameof(IMoveItRestClient.GetTaskAsync), nameof(IMoveItRestClient.UpdateTaskV0Async), nameof(IMoveItRestClient.GetTaskAsync), nameof(IMoveItRestClient.ReleaseTaskCheckoutV0Async) };
         Assert.Equal(lifecycle.Concat(lifecycle), events);
@@ -399,3 +399,4 @@ public sealed class AdvancedTaskEditorTests
         protected override object? Invoke(MethodInfo? targetMethod,object?[]? args)=>InvokeCall(targetMethod!,args);
     }
 }
+

@@ -174,8 +174,8 @@ public sealed class QuickTransferService : IQuickTransferService
                         state.StartedUtc!.Value, RequireSession(), CancellationToken.None,
                         state.DeleteAfterSuccess,
                         normalizedRequest.SendTransferConfirmationEmail ? normalizedRequest.ConfirmationEmailRecipients : string.Empty,
-                        state.SourceHostName, normalizedRequest.SourcePath, normalizedRequest.SourceFileSpec,
-                        state.DestinationHostName, normalizedRequest.DestinationPath);
+                        state.SourceHostName, state.SourcePath, normalizedRequest.SourceFileSpec,
+                        state.DestinationHostName, state.DestinationPath);
                 }
                 catch
                 {
@@ -460,14 +460,17 @@ public sealed class QuickTransferService : IQuickTransferService
             if (!status.IsConfigured) throw new InvalidOperationException("SMTP is not configured for transfer confirmation emails.");
             _ = OutboundReportRepository.NormalizeRecipients(normalized.ConfirmationEmailRecipients);
         }
+        // Resolve actual Host types before fingerprinting; equivalent separator spellings
+        // must address the same prepared Task, including direct/non-browser callers.
+        var context = await ValidateAndResolveAsync(normalized, cancellationToken);
+        normalized.SourcePath = HostFolderPath.Normalize(context.SourceProfile.TypeCode, normalized.SourcePath);
+        normalized.DestinationPath = HostFolderPath.Normalize(context.DestinationProfile.TypeCode, normalized.DestinationPath);
         var fingerprint = Fingerprint(normalized);
         var existing = GetState(normalized.TransferToken);
         if (existing is not null && existing.Fingerprint.Equals(fingerprint, StringComparison.Ordinal))
         {
             return new QuickTransferPreparationResult(existing.Token, existing.TaskId, existing.TaskName, existing.DeleteAfterSuccess, true);
         }
-
-        var context = await ValidateAndResolveAsync(normalized, cancellationToken);
 
         if (existing is not null && !existing.Started && !existing.StartAttempted)
         {
@@ -502,6 +505,8 @@ public sealed class QuickTransferService : IQuickTransferService
                 TaskName = taskName,
                 SourceHostName = context.SourceHost.Name,
                 DestinationHostName = context.DestinationHost.Name,
+                SourcePath = normalized.SourcePath,
+                DestinationPath = normalized.DestinationPath,
                 DeleteAfterSuccess = normalized.DeleteTemporaryTaskAfterSuccess
             };
             PutState(state);
@@ -1148,6 +1153,9 @@ public sealed class QuickTransferService : IQuickTransferService
         public string Fingerprint { get; set; } = string.Empty;
         public string TaskId { get; init; } = string.Empty;
         public string TaskName { get; init; } = string.Empty;
+        // The cleanup/audit description must use the same Folder values as the prepared Task.
+        public string SourcePath { get; init; } = string.Empty;
+        public string DestinationPath { get; init; } = string.Empty;
         public string SourceHostName { get; set; } = string.Empty;
         public string DestinationHostName { get; set; } = string.Empty;
         public bool DeleteAfterSuccess { get; init; }
@@ -1173,3 +1181,4 @@ public sealed class QuickTransferService : IQuickTransferService
         public double? TotalBytesTransferred { get; set; }
     }
 }
+

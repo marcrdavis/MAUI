@@ -220,6 +220,8 @@
     }
 
     function buildRequest() {
+        if (sourcePath) sourcePath.value = window.MauiHostFolderPath.normalize(sourceHost?.selectedOptions[0]?.dataset.hostType, sourcePath.value);
+        if (destinationPath) destinationPath.value = window.MauiHostFolderPath.normalize(destinationHost?.selectedOptions[0]?.dataset.hostType, destinationPath.value);
         return {
             sourceHostId: sourceHost?.value || '',
             sourcePath: sourcePath?.value || '',
@@ -300,7 +302,7 @@
         const rootItem = item => ['Bucket', 'Container', 'DocumentLibrary'].includes(item?.nativeType);
         window.MauiHostBrowser.open({
             title: context === 'source' ? 'Browse Source' : 'Browse Destination',
-            hostName: host.selectedOptions[0].textContent, path: pathInput.value,
+            hostName: host.selectedOptions[0].textContent, hostTypeCode: host.selectedOptions[0].dataset.hostType, path: pathInput.value,
             load: async (directory, signal) => {
                 const data = await fetchJson(endpoint('browseUrl'), { method: 'POST', signal,
                     body: JSON.stringify({ hostId, directory, fileMask: '', rootName: browseRoot.name || '', rootId: browseRoot.id || '', taskId: preparedTaskId || '', stepId: '' }) });
@@ -320,7 +322,7 @@
                 if (rootItem(selection.item)) {
                     browseRoot = { name: selection.item.name, id: selection.item.nativeId || '', kind: selection.item.nativeType };
                     pathInput.value = selection.item.nativeType === 'DocumentLibrary' ? '' : '/';
-                } else pathInput.value = selection.path;
+                } else pathInput.value = window.MauiHostFolderPath.normalize(host.selectedOptions[0].dataset.hostType, selection.path);
                 if (selection.fileName !== null) fileInput.value = selection.fileName;
                 if (context === 'source') sourceRoot = { ...browseRoot }; else destinationRoot = { ...browseRoot };
                 updateRootSummary(context); clearPreparedTransfer();
@@ -718,3 +720,4 @@
     syncConditionalControls();
     syncTransferAction();
 })();
+

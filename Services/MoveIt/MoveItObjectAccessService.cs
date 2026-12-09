@@ -158,7 +158,7 @@ public static class MoveItObjectAccessExtensions
     {
         var node = MoveItObjectAccessService.Node(definition, "Group");
         var groups = node is JsonArray array ? array.Select(value => value?.ToString() ?? "").ToArray()
-            : node is JsonValue ? [node.ToString()] : [];
+            : node is JsonValue ? new[] { node.ToString() } : Array.Empty<string>();
         if (groups.Length == 0) await access.RequireCreationAsync(type, null, ct);
         foreach (var group in groups) await access.RequireCreationAsync(type, group, ct);
     }

@@ -1,0 +1,278 @@
+[
+  {
+    "type": "Share",
+    "input": "Inbound/Daily",
+    "expected": "Inbound\\Daily",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "/Inbound/Daily/",
+    "expected": "\\Inbound\\Daily\\",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "//Inbound\\Daily",
+    "expected": "\\\\Inbound\\Daily",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "/",
+    "expected": "\\",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": " Inbound/Daily ",
+    "expected": " Inbound\\Daily ",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "A//B\\\\C",
+    "expected": "A\\\\B\\\\C",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "A//B\\\\C",
+    "expected": "A\\B\\C",
+    "collapse": true
+  },
+  {
+    "type": "sHaRe",
+    "input": "A/B",
+    "expected": "A\\B",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "SSHFTP",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "SSHFTP",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "SSHFTP",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "siLock",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "siLock",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "siLock",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "SharePoint",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "SharePoint",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "SharePoint",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "S3",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "S3",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "S3",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "GoogleStorage",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "GoogleStorage",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "GoogleStorage",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "AzureBlob",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "AzureBlob",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "AzureBlob",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "OneDrive",
+    "input": "\\Inbound\\Daily/",
+    "expected": "/Inbound/Daily/",
+    "collapse": false
+  },
+  {
+    "type": "OneDrive",
+    "input": "",
+    "expected": "",
+    "collapse": false
+  },
+  {
+    "type": "OneDrive",
+    "input": "\\",
+    "expected": "/",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "A\\\\B//C",
+    "expected": "A//B//C",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "A\\\\B//C",
+    "expected": "A/B/C",
+    "collapse": true
+  },
+  {
+    "type": "FileSystem",
+    "input": "C:\\A/B",
+    "expected": "C:\\A/B",
+    "collapse": false
+  },
+  {
+    "type": "Unknown",
+    "input": "C:\\A/B",
+    "expected": "C:\\A/B",
+    "collapse": false
+  },
+  {
+    "type": "SMTP",
+    "input": "C:\\A/B",
+    "expected": "C:\\A/B",
+    "collapse": false
+  },
+  {
+    "type": "POP3",
+    "input": "C:\\A/B",
+    "expected": "C:\\A/B",
+    "collapse": false
+  },
+  {
+    "type": "",
+    "input": "C:\\A/B",
+    "expected": "C:\\A/B",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "in/[Replace([OrigName], \"a/b\", \"c\\d\")]/out",
+    "expected": "in\\[Replace([OrigName], \"a/b\", \"c\\d\")]\\out",
+    "collapse": false
+  },
+  {
+    "type": "FTP",
+    "input": "in\\[Replace([OrigName], \"a/b\", \"c\\d\")]\\out",
+    "expected": "in/[Replace([OrigName], \"a/b\", \"c\\d\")]/out",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "[Macro(\"https://host/a//b\", \"]\", \"a\\b\")]/out",
+    "expected": "[Macro(\"https://host/a//b\", \"]\", \"a\\b\")]\\out",
+    "collapse": true
+  },
+  {
+    "type": "FTP",
+    "input": "[Macro('a\\b', '[')]\\out",
+    "expected": "[Macro('a\\b', '[')]/out",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "in/[Unclosed(\"a/b\")/out",
+    "expected": "in\\[Unclosed(\"a/b\")/out",
+    "collapse": false
+  },
+  {
+    "type": "Share",
+    "input": "a/b;c/d",
+    "expected": "a\\b;c\\d",
+    "collapse": false
+  }
+]

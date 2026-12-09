@@ -189,8 +189,9 @@ public sealed class TraditionalTaskEditorFolderBrowseService : ITraditionalTaskE
         var response = await _restClient.BrowseFileSystemHostV0Async(request, cancellationToken);
         var responseDirectory = FirstNonBlank(Read(response, "CurrentDir"), browseDirectory);
         var currentPath = ToShareEditorPath(shareName, responseDirectory);
-        var parentPath = ParentEditorPath(currentPath);
-        var items = ParseBrowseItems(response, currentPath, returnedPath => ToShareEditorPath(shareName, returnedPath));
+        var parentPath = HostFolderPath.Normalize("Share", ParentEditorPath(currentPath));
+        var items = ParseBrowseItems(response, currentPath, returnedPath => ToShareEditorPath(shareName, returnedPath))
+            .Select(item => item with { Path = item.IsFolder ? HostFolderPath.Normalize("Share", item.Path) : item.Path }).ToArray();
 
         return new TraditionalTaskEditorFolderBrowseResult(hostId, hostName, capability.Type, currentPath, parentPath, items);
     }
@@ -1023,30 +1024,25 @@ public sealed class TraditionalTaskEditorFolderBrowseService : ITraditionalTaskE
     private static string ResolveBrowseDirectory(string shareName, string editorPath)
     {
         if (editorPath == "/") return shareName.TrimEnd('\\', '/');
-        return shareName.TrimEnd('\\', '/') + "\\" + editorPath.TrimStart('/').Replace('/', '\\');
+        return shareName.TrimEnd('\\', '/') + "\\" + HostFolderPath.Normalize("Share", editorPath).TrimStart('\\', '/');
     }
 
     private static string ToShareEditorPath(string shareName, string path)
     {
         var value = (path ?? string.Empty).Trim();
-        if (value.Length == 0) return "/";
-
-        var normalizedShare = shareName.TrimEnd('\\', '/');
-        if (value.StartsWith(normalizedShare, StringComparison.OrdinalIgnoreCase))
-            value = value[normalizedShare.Length..];
-
-        value = value.Replace('\\', '/').Trim();
-        while (value.Contains("//", StringComparison.Ordinal)) value = value.Replace("//", "/", StringComparison.Ordinal);
-        if (value.Length == 0 || value == "/") return "/";
-        return "/" + value.Trim('/');
+        if (value.Length == 0) return @"\";
+        var resource = shareName.TrimEnd('\\', '/');
+        if (value.StartsWith(resource, StringComparison.OrdinalIgnoreCase)) value = value[resource.Length..];
+        // Keep the established root/leading-separator convention; only its direction changes.
+        var forward = NormalizeEditorPath(value);
+        return HostFolderPath.Normalize("Share", forward);
     }
 
     private static string NormalizeGoogleStorageRequestPath(string? path)
     {
-        var raw = (path ?? string.Empty).Trim().Replace('\\', '/');
+        var raw = HostFolderPath.Normalize("GoogleStorage", (path ?? string.Empty).Trim(), collapseSeparators: true);
         if (raw.Length == 0) return "/";
         var hadTrailingSlash = raw.Length > 1 && raw.EndsWith("/", StringComparison.Ordinal);
-        while (raw.Contains("//", StringComparison.Ordinal)) raw = raw.Replace("//", "/", StringComparison.Ordinal);
         if (!raw.StartsWith("/", StringComparison.Ordinal)) raw = "/" + raw;
         var normalized = raw == "/" ? "/" : "/" + raw.Trim('/');
         return hadTrailingSlash && normalized != "/" ? normalized + "/" : normalized;
@@ -1054,8 +1050,7 @@ public sealed class TraditionalTaskEditorFolderBrowseService : ITraditionalTaskE
 
     private static string NormalizeEditorPath(string path)
     {
-        var value = (path ?? string.Empty).Trim().Replace('\\', '/');
-        while (value.Contains("//", StringComparison.Ordinal)) value = value.Replace("//", "/", StringComparison.Ordinal);
+        var value = HostFolderPath.Normalize("FTP", (path ?? string.Empty).Trim(), collapseSeparators: true);
         if (value.Length == 0 || value == "/") return "/";
         return "/" + value.Trim('/');
     }
@@ -1227,4 +1222,5 @@ public sealed class TraditionalTaskEditorFolderBrowseService : ITraditionalTaskE
     private static string FirstNonBlank(params string[] values)
         => values.FirstOrDefault(value => !string.IsNullOrWhiteSpace(value))?.Trim() ?? string.Empty;
 }
+
 

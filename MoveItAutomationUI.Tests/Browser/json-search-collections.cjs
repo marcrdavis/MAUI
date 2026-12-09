@@ -116,3 +116,64 @@ for (const query of [
     'NONE(NextActions.NextAction[*], ANY(Parameters[*], Name=value))',
     'NONE(NextActions.NextAction[*], Type=Email) garbage'
 ]) test('reject malformed collection query: ' + query, () => assert.throws(() => model.compileTaskSearch(query)));
+
+
+
+test('starts with matches a literal prefix, ignoring case but preserving leading whitespace', () => {
+    const leaf = { name: 'Path', pathText: 'Task.steps[0].Source.Path', readOnly: false };
+    for (const [query, value, expected] of [
+        ['Path starts with "/"', '/Inbound/Daily', true],
+        ['Path starts with "/"', 'Inbound/Daily', false],
+        ['Path starts with "/"', ' /Inbound', false],
+        ['Path starts with "/"', '/', true],
+        ['Path starts with "/"', '', false],
+        ['Path starts with "\\\\"', '\\Inbound', true],
+        ['Path starts with "\\\\"', 'Inbound\\Daily', false],
+        ['Path StArTs WiTh inbound', 'INBOUND/Daily', true],
+        ['Path starts\twith "A.*[1]"', 'a.*[1]literal', true],
+        ['Path starts with "A.*[1]"', 'ABCD1', false],
+        ['Path starts with " AND OR ("', ' AND OR (literal)', true],
+        ['Path starts with ""', '', true],
+        ['Path starts with 12', 123, true],
+        ['Path starts with tr', true, true]
+    ]) assert.equal(model.compileTreeSearch(query)(leaf, value), expected, query + ' / ' + String(value));
+    assert.equal(model.compileTreeSearch('Path starts with ""')({ ...leaf, readOnly: true }, null), false);
+    assert.equal(model.compileTreeSearch('Missing starts with "/"')(leaf, '/Inbound'), false);
+    assert.equal(model.compileTreeSearch('Host.SSHFTP.Host starts with "SFTP."', 'Host')(
+        { name: 'Host', pathText: 'Host.SSHFTP.Host', readOnly: false }, 'sftp.example.test'), true);
+});
+
+test('starts with applies to the same UNC Source, with AND/OR precedence and NONE retained', () => {
+    const slash = 'ANY(steps[*], Source.Type=Share AND Source.Path starts with "/")';
+    const backslash = 'ANY(steps[*], Source.Type=Share AND Source.Path starts with "\\\\")';
+    const either = 'ANY(steps[*], Source.Type=Share AND Source.Path starts with "/" OR Source.Type=Share AND Source.Path starts with "\\\\")';
+    const source = (type, path) => ({ Source: { Type: type, Path: path } });
+    for (const [steps, forward, backward] of [
+        [[source('Share', '/Incoming')], true, false],
+        [[source('Share', '\\Incoming')], false, true],
+        [[source('Share', 'Incoming/Daily')], false, false],
+        [[source('Share', 'Incoming\\Daily')], false, false],
+        [[source('Share', 'Incoming'), source('FTP', '/Other')], false, false],
+        [[source('Share', 'Incoming'), source('FTP', '\\Other')], false, false],
+        [[{ Destination: { Type: 'Share', Path: '/Outgoing' } }], false, false],
+        [[source('Share', '/')], true, false],
+        [[source('Share', '')], false, false],
+        [[], false, false],
+        [source('Share', '/Incoming'), true, false]
+    ]) {
+        const definition = { Active: 1, steps }, before = JSON.stringify(definition);
+        assert.equal(matches(slash, definition), forward);
+        assert.equal(matches(backslash, definition), backward);
+        assert.equal(matches(either, definition), forward || backward);
+        assert.equal(matches(slash.replace('ANY(', 'NONE('), definition), !forward);
+        assert.equal(matches('Active=1 AND ' + slash + ' OR Active=0 AND ' + backslash, definition), forward);
+        assert.equal(JSON.stringify(definition), before, 'Searching does not change Task folders');
+    }
+    assert.equal(matches('Name starts with "Send AND OR (retry), \\\"quoted\\\"" AND Active=1',
+        { Name: 'Send AND OR (retry), "quoted" report', Active: 1 }), true);
+    assert.equal(matches('Name contains "starts with"', { Name: 'literal starts with text' }), true);
+});
+
+for (const query of ['Path starts with', 'Path STARTS   WITH ', 'Path starts with "unfinished',
+    'ANY(steps[*], Source.Path starts with)', 'ANY(steps[*], Source.Path starts with "/" AND)'])
+    test('invalid prefix comparison: ' + query, () => assert.throws(() => model.compileTaskSearch(query)));

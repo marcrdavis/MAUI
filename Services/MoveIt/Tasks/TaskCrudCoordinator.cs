@@ -182,7 +182,7 @@ public sealed partial class TaskCrudCoordinator : ITaskCrudCoordinator
     public async Task<MoveItTaskConfiguration> CreateFromNativeConfigurationAsync(string name, string xml, bool leaveDisabled, CancellationToken cancellationToken = default)
     {
         if (_access is not null) await _access.RequireXmlCreationAsync("Task", System.Xml.Linq.XElement.Parse(xml), cancellationToken);
-        return await _com.CreateTaskFromConfigurationAsync(name, xml, leaveDisabled, cancellationToken);
+        return await _com.CreateTaskFromConfigurationAsync(name, HostFolderPath.NormalizeNativeCreation(xml), leaveDisabled, cancellationToken);
     }
 
     public Task<MoveItTaskConfiguration> GetNativeConfigurationAsync(string taskId, CancellationToken cancellationToken = default)
@@ -214,4 +214,5 @@ public sealed partial class TaskCrudCoordinator : ITaskCrudCoordinator
         return id.Trim();
     }
 }
+
 

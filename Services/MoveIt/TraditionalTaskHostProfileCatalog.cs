@@ -273,7 +273,7 @@ public sealed class TraditionalTaskHostProfileCatalog : ITraditionalTaskHostProf
     {
         ArgumentNullException.ThrowIfNull(step);
         ArgumentNullException.ThrowIfNull(profile);
-        var normalizedPath = (path ?? string.Empty).Trim();
+        var normalizedPath = HostFolderPath.Normalize(profile.TypeCode, (path ?? string.Empty).Trim());
         var normalizedRoot = (rootName ?? string.Empty).Trim();
         var normalizedRootId = (rootId ?? string.Empty).Trim();
 
@@ -321,3 +321,4 @@ public sealed class TraditionalTaskHostProfileCatalog : ITraditionalTaskHostProf
         if (sourceStep) step["UseDefRescanSecs"] = 1;
     }
 }
+

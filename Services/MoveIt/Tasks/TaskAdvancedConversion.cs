@@ -30,7 +30,10 @@ public sealed partial class TaskCrudCoordinator
                     var name = await UniqueAdvancedNameAsync(sourceName, id, ct);
                     var conversion = TraditionalTaskAdvancedConversion.Build(source, name);
                     var native = await GetNativeConfigurationAsync(id, ct);
-                    var xml = conversion.ToNativeXml(native.Xml);
+                    var xml = HostFolderPath.NormalizeNativeCreation(conversion.ToNativeXml(native.Xml));
+                    // The new Task's REST and native expectations must describe the same
+                    // canonical folders sent by creation; the source revision stays untouched.
+                    HostFolderPath.NormalizeCreation(conversion.Definition);
                     if (_access is not null) await _access.RequireXmlCreationAsync("Task", XElement.Parse(xml), ct);
                     ct.ThrowIfCancellationRequested();
                     creationAttempted = true;
@@ -123,3 +126,4 @@ public sealed class TaskAdvancedConversionOutcomeException : InvalidOperationExc
             : $"The Advanced Task '{name}' (ID {id}) was created, but its saved state or source checkout cleanup could not be confirmed. Inspect that Task before creating another copy.", inner)
     { TaskId = id; TaskName = name; }
 }
+

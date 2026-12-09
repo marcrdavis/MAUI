@@ -169,6 +169,8 @@ function environment(scope = 'environment-a', storage = new Map()) {
             let toasts = 0, renders = 0;
             const grid = { dispatchEvent() {} };
             Object.assign(page.context, { taskRefreshInFlight: false, refreshInFlight: false,
+                taskRefreshPending: false, taskRefreshPendingForce: false, taskRefreshPromise: Promise.resolve(),
+                isTaskEditorActive: () => false, finishTaskGridRefresh() {},
                 taskGrid: grid, grid, batchUrl: '/MAUI/Records/TaskRunBatch',
                 refreshQueued: false, refreshQueuedManual: false,
                 errorBanner: { hidden: false, textContent: 'Earlier timeout' },
@@ -184,6 +186,9 @@ function environment(scope = 'environment-a', storage = new Map()) {
             const functionName = name === 'tasks' ? 'refreshTaskGrid' : name === 'records' ? 'loadBatch' : 'refreshUpcomingRuns';
             if (name === 'records') {
                 vm.runInNewContext(productionFunction(source, 'runBatchOperation'), page.context);
+            }
+            if (name === 'tasks') {
+                vm.runInNewContext(productionFunction(source, 'runTaskGridRefresh'), page.context);
             }
             vm.runInNewContext(productionFunction(source, functionName), page.context);
             const call = () => name === 'records' ? page.context.loadBatch('', 0)

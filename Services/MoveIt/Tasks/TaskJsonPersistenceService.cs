@@ -72,6 +72,8 @@ public sealed class TaskJsonPersistenceService : ITaskDefinitionSaveService
         var proposed = patch(current.DeepClone().AsObject())
             ?? throw new InvalidOperationException("The Task update builder returned no Task definition.");
         ValidateIdentity(proposed, id, kind);
+        // Normalize the detached write payload only after verifying the untouched native revision.
+        HostFolderPath.NormalizeChangedFolders(current, proposed);
         cancellationToken.ThrowIfCancellationRequested();
         dispatched();
         try
@@ -135,3 +137,4 @@ public sealed class TaskJsonPersistenceService : ITaskDefinitionSaveService
     private static string Text(JsonObject value, string key)
         => value.FirstOrDefault(pair => pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value?.ToString().Trim() ?? string.Empty;
 }
+

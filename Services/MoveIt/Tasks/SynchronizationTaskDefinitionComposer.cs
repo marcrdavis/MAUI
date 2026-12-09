@@ -67,6 +67,7 @@ public static class SynchronizationTaskDefinitionComposer
             var target = hostChanged ? ChangeHost(current!, type, index)
                 : current?.DeepClone().AsObject() ?? NewFolder(type, index);
             MergeStepPatch(target, patch);
+            HostFolderPath.NormalizeStep(target, patch);
             if (current is null) target["ID"] = (nextId++).ToString(System.Globalization.CultureInfo.InvariantCulture);
             // Native role/delete/comparison/timestamp flags remain on the fresh server document.
             var wrapper = index < existing.Count ? existing[index].DeepClone().AsObject() : new JsonObject();
@@ -230,3 +231,4 @@ public static class SynchronizationTaskDefinitionComposer
         return folder;
     }
 }
+

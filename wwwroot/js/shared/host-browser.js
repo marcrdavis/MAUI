@@ -1,6 +1,36 @@
 /* One Host browser. Callers adapt their verified transport and own the returned selection. */
 (() => {
     'use strict';
+    // Shared Folder policy also serves saves on pages without a Browse dialog. Keep in
+    // sync with HostFolderPath.Normalize and its shared regression fixture. No roots,
+    // filenames, Host Resources or macro argument strings are added/removed/rewritten.
+    function normalizeFolder(type, path, collapseSeparators = false) {
+        const value = String(path ?? ''), code = String(type || '').toLowerCase();
+        const separator = code === 'share' ? '\\' : ['ftp','sshftp','silock','sharepoint','s3','googlestorage','azureblob','onedrive'].includes(code) ? '/' : '';
+        if (!separator || !value) return value;
+        // Match the server fast path without skipping browse/import separator collapsing.
+        if (!collapseSeparators && !value.includes(separator === '\\' ? '/' : '\\')) return value;
+        let result = '', depth = 0, quote = '', escaped = false, previousSeparator = false;
+        for (const character of value) {
+            if (depth > 0) {
+                result += character;
+                if (quote) {
+                    if (escaped) escaped = false;
+                    else if (character === '\\') escaped = true;
+                    else if (character === quote) quote = '';
+                } else if (character === '"' || character === "'") quote = character;
+                else if (character === '[') depth++;
+                else if (character === ']') depth--;
+                previousSeparator = false;
+            } else if (character === '[') { depth = 1; result += character; previousSeparator = false; }
+            else if (character === '/' || character === '\\') {
+                if (!collapseSeparators || !previousSeparator) result += separator;
+                previousSeparator = true;
+            } else { result += character; previousSeparator = false; }
+        }
+        return result;
+    }
+    window.MauiHostFolderPath = { normalize: normalizeFolder };
     const dialog = document.querySelector('[data-host-browser]');
     if (!dialog) return;
     const find = key => dialog.querySelector('[data-host-browser-' + key + ']');
@@ -67,17 +97,19 @@
     async function load(path) {
         const state = session;
         if (!state || state.busy) return;
+        path = normalizeFolder(state.options.hostTypeCode, path);
         const request = ++generation;
         state.controller = new AbortController(); state.loaded = false; state.selected = null; state.items = [];
         rows.replaceChildren(); find('empty').hidden = true; find('error').hidden = true; busy(true);
         try {
             const data = await state.options.load(path, state.controller.signal);
             if (session !== state || request !== generation || !dialog.open) return;
-            state.path = String(data.currentPath ?? path ?? '');
-            state.parentPath = data.parentPath ?? '';
+            state.path = normalizeFolder(state.options.hostTypeCode, data.currentPath ?? path ?? '');
+            state.parentPath = normalizeFolder(state.options.hostTypeCode, data.parentPath ?? '');
             state.hasParent = data.hasParent ?? Boolean(state.parentPath);
             state.canSelectCurrent = data.canSelectCurrent ?? true;
-            state.items = Array.isArray(data.items) ? data.items : [];
+            state.items = Array.isArray(data.items) ? data.items.map(item => item.isFolder && !state.options.selector
+                ? { ...item, path: normalizeFolder(state.options.hostTypeCode, item.path) } : item) : [];
             state.loaded = true;
             location.value = state.path;
             if (data.hostName) find('host').textContent = data.hostName;
@@ -143,9 +175,10 @@
             find('title').textContent = options.title || 'Browse Host'; find('host').textContent = options.hostName || '';
             find('hint').textContent = options.hint ?? defaultHint; find('hint').hidden = options.inspect || options.hint === '';
             ok.hidden = Boolean(options.inspect); location.readOnly = Boolean(options.selector);
-            location.value = options.path ?? ''; parent.hidden = true; find('error').hidden = true;
+            location.value = normalizeFolder(options.hostTypeCode, options.path); parent.hidden = true; find('error').hidden = true;
             dialog.showModal(); rows.scrollTop = 0; dialog.scrollTop = 0; void load(options.path ?? '');
             return { close: () => { if (session === state) close(); }, isOpen: () => session === state && dialog.open };
         }
     };
 })();
+

@@ -112,6 +112,7 @@ async function screenshot(name) {
      await check(`g('tasks').querySelector('[data-filtered-count]').textContent`,'2');await check(`g('hosts').querySelector('[data-filtered-count]').textContent`,'2');
      await evaluate(`window.requestCount=requests.length;type('hosts','json:Host.SSHFTP.Port=22')`);await until(`visible('hosts').join(',')==='1'`,'qualified host paths');
      await evaluate(`type('hosts','JSON:Host contains EXAMPLE.COM')`);await until(`visible('hosts').join(',')==='1,2'`,'case-insensitive contains');
+     await evaluate(`type('hosts','JSON:Host.SSHFTP.Host StArTs WiTh \"SFTP.\"')`);await until(`visible('hosts').join(',')==='1'`,'literal Host prefix');
      await evaluate(`type('tasks','JSON:NextActions.NextAction[*].DoIfFailure=1')`);await until(`visible('tasks').join(',')==='1'`,'nested task paths');
      await evaluate(`type('tasks','JSON: DoIfFailure=1 AND DoIfSuccess=1')`);await until(`g('tasks').querySelector('[data-pager-summary]').textContent==='Showing 1–1 of 1'`,'compound AND');
      await check(`visible('tasks')`,['1'],'AND matches both comparisons within a task');
@@ -129,6 +130,32 @@ async function screenshot(name) {
      await evaluate(`type('hosts','Alpha')`);await check(`visible('hosts')`,['1'],'ordinary host search still works after JSON');
      await evaluate(`g('tasks').querySelector('[data-sort-button]').click();type('tasks','');type('hosts','')`);await check(`visible('tasks')`,['1','2','3']);await check(`visible('hosts')`,['1','2','3']);
     }
+
+    // Prefix searches through the actual Tasks grid: leading separators only, scoped to the same Source.
+    const prefixSlash='JSON:ANY(steps[*], Source.Type=Share AND Source.Path starts with "/")';
+    const prefixBackslash='JSON:ANY(steps[*], Source.Type=Share AND Source.Path starts with "\\\\")';
+    const prefixEither='JSON:ANY(steps[*], Source.Type=Share AND Source.Path starts with "/" OR Source.Type=Share AND Source.Path starts with "\\\\")';
+    await evaluate(`window.beforePrefixDocs=structuredClone(docs.Task);docs.Task=${JSON.stringify({
+        '1':[{path:['steps','0','Source','Type'],value:'Share'},{path:['steps','0','Source','Path'],value:'/Inbound'}],
+        '2':[{path:['steps','0','Source','Type'],value:'Share'},{path:['steps','0','Source','Path'],value:'Inbound/Daily'},{path:['steps','1','Destination','Type'],value:'Share'},{path:['steps','1','Destination','Path'],value:'/Outbound'}],
+        '3':[{path:['steps','0','Source','Type'],value:'FTP'},{path:['steps','0','Source','Path'],value:'/Other'},{path:['steps','1','Source','Type'],value:'Share'},{path:['steps','1','Source','Path'],value:'Inbound'}]
+    })};g('tasks').dispatchEvent(new CustomEvent('maui:json-search-invalidated'));`);
+    for(const theme of ['light','dark']){
+        await evaluate(`document.documentElement.dataset.theme=${JSON.stringify(theme)};type('tasks',${JSON.stringify(prefixSlash)})`);
+        await until(`visible('tasks').join(',')==='1'`,'only a leading slash on a UNC Source matches');
+        await check(`g('tasks').querySelector('[data-filtered-count]').textContent`,'1','interior slash, Destination and another Source cannot satisfy the prefix');
+        await evaluate(`type('tasks',${JSON.stringify(prefixBackslash)})`);
+        await until(`g('tasks').querySelector('[data-pager-summary]').textContent==='Showing 0–0 of 0'`,'no leading backslash yet');
+    }
+    await evaluate(`docs.Task['3'][0].value='Share';docs.Task['3'][1].value=${JSON.stringify('\\Inbound')};g('tasks').dispatchEvent(new CustomEvent('maui:json-search-invalidated'));type('tasks',${JSON.stringify(prefixEither)})`);
+    await until(`visible('tasks').join(',')==='1,3'`,'both literal leading separators');
+    await check(`g('tasks').querySelector('[data-filtered-count]').textContent`,'2','combined prefix count');
+    await evaluate(`g('tasks').querySelector('[data-grid-create-report]').click()`);
+    await check(`reportApis.tasks.captureSnapshot().rows.map(row=>row.id)`,['1','3'],'prefix-filtered Report contains only matches');
+    await evaluate(`type('tasks','JSON:Path starts with ')`);
+    await check(`g('tasks').querySelector('[data-grid-search]').validationMessage.includes('element and value')`,true,'incomplete prefix gets validation feedback');
+    await check(`visible('tasks')`,[],'invalid prefix cannot expose stale matches');
+    await evaluate(`docs.Task=beforePrefixDocs;type('tasks','');g('tasks').dispatchEvent(new CustomEvent('maui:json-search-invalidated'))`);
     // Exercise collection queries through the real grid in both themes, including
     // mixed success/failure actions, singleton native shape, empty actions and reports.
     await evaluate(`window.originalTaskDocs=structuredClone(docs.Task);docs.Task={
@@ -168,4 +195,5 @@ async function screenshot(name) {
  socket?.close();if(browser?.pid){if(process.platform==='win32')spawnSync('taskkill',['/pid',String(browser.pid),'/T','/F'],{stdio:'ignore'});else browser.kill('SIGTERM');}
  server?.close();for(const task of pending.values()){clearTimeout(task.timer);task.reject(new Error('Browser closed'));}try{fs.rmSync(profile,{recursive:true,force:true});}catch{}
 });
+
 

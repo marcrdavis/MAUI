@@ -1,8 +1,8 @@
 # MAUI — MOVEit Automation User Interface
 
-- **Version:** `0.18.587-RC3`
+- **Version:** `0.18.594-RC3`
 - **Release:** Release Candidate 3 (RC3) — **not the final release**
-- **Build:** `20261203`
+- **Build:** `20261208`
 - **Target framework:** .NET 8
 - **Database schema / configuration version:** `2` / `1`
 
@@ -39,6 +39,12 @@ For deployment instructions, start with [INSTALLATION.md](INSTALLATION.md). Rele
 | Browser/display | Desktop Google Chrome or Microsoft Edge; recommended resolution **1920×1080**. |
 
 > **Mixed MOVEit versions:** When connecting to both Automation 2025.x and 2026.x, install and register the **MOVEit Automation COM API 18.x**, or a later compatible version, on the MAUI host. Older COM clients cannot connect to Automation 2026.x. Backward compatibility with 2025.x has been observed so far; validate each environment after updating the COM API, then restart the MAUI application pool.
+
+> **MOVEit UNC File Notifications warning:** MOVEit Automation **2025.1.13 and affected 2026.x builds** have an engine defect: notifications do not fire when a relative UNC Folder begins with `/` or `\`. A Progress hotfix is available; the correction is scheduled for the **January 2027 Service Packs**. **This is not a MAUI defect.** MAUI preserves leading separators, so its separator-direction correction is not a fix for this condition. See the [dated advisory and validation guidance](UPGRADE.md#moveit-unc-file-notification-defect).
+
+### Runtime support status
+
+MAUI currently targets `net8.0`. Microsoft lists **November 10, 2026** as the end of support for .NET 8. Migrating to a supported target requires separate dependency, COM and IIS validation before release. See [Microsoft's .NET lifecycle policy](https://dotnet.microsoft.com/en-us/platform/support/policy/dotnet-core). The optional Local Groups Service uses .NET Framework 4.8, a separate product lifecycle.
 
 MOVEit version-specific controls are gated by the connected server's reported capabilities. OneDrive Host support and S3 AWS Config File / EC2 Instance Role authentication require **Automation 2026.0+ / native engine 18.0+**. Older or unrecognized versions do not enable these features. Sign in again after upgrading MOVEit to refresh server capabilities. Future MOVEit releases require separate validation.
 
@@ -78,7 +84,17 @@ The **Tasks grid** also supports `ANY(collection, conditions)` and `NONE(collect
 JSON:NONE(NextActions.NextAction[*], Type=Email AND DoIfFailure=1)
 ```
 
-This includes Tasks with no Next Actions, success-only email, or a failure Run Task action without a failure email. Change `NONE` to `ANY` to find Tasks with a failure email. To find Tasks with no failure Next Action of any type, use `JSON:NONE(NextActions.NextAction[*], DoIfFailure=1)`. Arrays and MOVEit's single-object collection shape are supported. You can combine collection functions with ordinary comparisons using `AND`/`OR`; inside each function, use comparisons joined by `AND`/`OR`, rather than nested functions. Quote values containing commas, parentheses or Boolean joins. Existing unscoped comparisons retain their meaning: `DoIfFailure=0` finds at least one zero flag, and unscoped `AND` can match fields from different actions. These collection functions extend the Tasks grid search; the Host grid and JSON Editor search retain their existing syntax.
+This includes Tasks with no Next Actions, success-only email, or a failure Run Task action without a failure email. Change `NONE` to `ANY` to find Tasks with a failure email. To find Tasks with no failure Next Action of any type, use `JSON:NONE(NextActions.NextAction[*], DoIfFailure=1)`. Arrays and MOVEit's single-object collection shape are supported. You can combine collection functions with ordinary comparisons using `AND`/`OR`; inside each function, use comparisons joined by `AND`/`OR`, rather than nested functions. Quote values containing commas, parentheses or Boolean joins. Existing unscoped comparisons retain their meaning: `DoIfFailure=0` finds at least one zero flag, and unscoped `AND` can match fields from different actions. Collection functions are specific to the Tasks grid; the Host grid and JSON Editor use the shared element/value comparison operators.
+
+JSON comparisons also support **`starts with`** in the Tasks grid, Hosts grid and JSON Editor tree search. This is literal, case-insensitive prefix matching: `Path starts with "/"` matches `/Inbound`, but not `Inbound/Daily`. Existing leading whitespace remains significant. Quote a single backslash as `"\\"` using JSON string escaping. To find Traditional Tasks with a UNC Source Folder beginning with either separator, filter the Tasks grid **Type** to **Traditional**, then enter:
+
+```text
+JSON:ANY(steps[*], Source.Type=Share AND Source.Path starts with "/" OR Source.Type=Share AND Source.Path starts with "\\")
+```
+
+`Share` is MOVEit's UNC Host type code. Both OR branches include the Host type so the folder and UNC type must belong to the same Source. Searches are read-only and do not correct or rewrite folder values.
+
+Folder separators are corrected when saving: UNC uses `\`; FTP/FTPS, SFTP, MOVEit Transfer, SharePoint, Amazon S3, Google Storage and Azure Blob use `/`. The same policy applies to Browse navigation, Quick Transfer preparation and CSV/XLSX Task imports. Separator direction changes preserve leading/trailing separators, roots and macro arguments. File names, Host Resources/URLs and Local File System paths retain their own contracts. Opening an existing Task alone does not rewrite it.
 
 Task editors and Quick Transfer use the same sortable Browse modal. Double-click a file to select its folder and filename, or select a folder and click OK to leave the filename unchanged. Host Editor **Browse Host** is inspection-only; selecting an entry there does not transfer or modify it.
 
@@ -317,6 +333,7 @@ Progress, MOVEit, and related Progress product names and marks are trademarks or
 
 ### Documentation maintenance
 
-Maintain only `README.md`, `CHANGELOG.md`, `INSTALLATION.md`, `SECURITY.md`, `TESTING.md`, `UPGRADE.md` and the existing `LICENSE`. Incorporate implementation and validation notes into these documents. **Do not create a new `.md` file without Marc's approval.** Keep current RC3 guidance separate from historical release notes and distinguish automated checks from live IIS/MOVEit acceptance.
+Maintain the six root guides (`README.md`, `CHANGELOG.md`, `INSTALLATION.md`, `SECURITY.md`, `TESTING.md`, `UPGRADE.md`), the existing Local Groups Service README and `LICENSE`. Incorporate implementation and validation notes into these documents. **Do not create a new `.md` file without Marc's approval.** Keep current RC3 guidance separate from historical release notes and distinguish automated checks from live IIS/MOVEit acceptance.
+
 
 

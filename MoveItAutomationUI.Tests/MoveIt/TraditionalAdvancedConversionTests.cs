@@ -16,6 +16,25 @@ namespace MoveItAutomationUI.Tests.MoveIt;
 public sealed class TraditionalAdvancedConversionTests
 {
     [Theory]
+    [InlineData("Share", @"\in\daily")]
+    [InlineData("FTP", "/in/daily")]
+    public async Task ConversionVerifiesCorrectedNewFoldersWithoutChangingTheSource(string type, string expected)
+    {
+        var source = Capture("Traditional");
+        source["steps"]![0]!["Source"]!["Type"] = type;
+        source["steps"]![0]!["Source"]!["Path"] = @"/in\daily";
+        source["steps"]![1]!["Destination"]!["Path"] = @"\out\daily";
+        var original = source.DeepClone();
+        using var fixture = new Fixture(source);
+        Assert.Equal("900", (await fixture.Crud.CreateAdvancedFromTraditionalAsync(source["ID"]!.ToString())).Id);
+        var created = XElement.Parse(fixture.CreatedXml!);
+        Assert.Equal(expected, created.Descendants("Source").Single().Attribute("Path")!.Value);
+        Assert.Equal("/out/daily", created.Descendants("Destination").Single().Attribute("Path")!.Value);
+        Assert.True(JsonNode.DeepEquals(original, source));
+        Assert.Equal(1, fixture.Creates); Assert.Equal(1, fixture.Releases);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task ConvertingAnOpenCloneDoesNotReleaseOrInvalidateItsSourceLease(bool failReadback)
@@ -421,3 +440,4 @@ public sealed class TraditionalAdvancedConversionTests
         protected override object? Invoke(MethodInfo? method, object?[]? args) => Handler(method!, args ?? []);
     }
 }
+

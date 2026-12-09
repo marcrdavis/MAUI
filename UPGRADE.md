@@ -1,8 +1,8 @@
 # MAUI Upgrade Guide
 
-- **Target release:** `0.18.587-RC3`
+- **Target release:** `0.18.594-RC3`
 - **Release:** Release Candidate 3 (pre-release)
-- **Build:** `20261203`
+- **Build:** `20261208`
 - **Database schema:** `2`
 - **Configuration version:** `1`
 
@@ -10,13 +10,13 @@
 
 MAUI upgrades are driven by the cumulative `upgrade.json` manifest included with each release. The live `appsettings.json` and MAUI metadata database are installation-owned and must be preserved when application files are replaced. Source-built RC3 packages should satisfy the validation gate in [`TESTING.md`](TESTING.md) before deployment.
 
-**In this guide:** [RC3 upgrade state](#rc3-upgrade-state) · [Before upgrading](#before-upgrading) · [Recommended deployment procedure](#recommended-deployment-procedure) · [MOVEit Automation upgrades](#after-upgrading-moveit-automation) · [After-upgrade checks](#after-upgrade-checks) · [Upgrade implementation reference](#upgrade-implementation-reference)
+**In this guide:** [RC3 upgrade state](#rc3-upgrade-state) · [Before upgrading](#before-upgrading) · [Recommended deployment procedure](#recommended-deployment-procedure) · [MOVEit UNC notification defect](#moveit-unc-file-notification-defect) · [MOVEit Automation upgrades](#after-upgrading-moveit-automation) · [After-upgrade checks](#after-upgrade-checks) · [Upgrade implementation reference](#upgrade-implementation-reference)
 
 ## RC3 upgrade state
 
 | Item | Current package |
 | --- | --- |
-| Application / build | `0.18.587-RC3` / `20261203` |
+| Application / build | `0.18.594-RC3` / `20261208` |
 | Minimum directly supported application version | `0.16.77-integration` |
 | Database schema / configuration version | `2` / `1` |
 | Manifest RestartRequired | `false`; startup-sensitive changes can still require restart. |
@@ -24,7 +24,19 @@ MAUI upgrades are driven by the cumulative `upgrade.json` manifest included with
 
 Live appsettings.json and Data remain installation-owned. Release templates/manifest/binaries must match. Application releases can advance without schema/configuration migrations; missing editable Settings definitions are added from the template when saved, preserving existing values.
 
-Version **0.18.587-RC3** resets modal vertical scroll positions when opening or reopening throughout MAUI, including hidden tabs and asynchronous editor bodies on their first display. User scrolling during an active opening and the prior Browse folder-navigation behavior are preserved. Database schema **2** and configuration version **1** are unchanged; no migration is added.
+Version **0.18.594-RC3** is an RC3 maintenance build: it removes unused browser bindings, reduces repeated folder normalization work, and reorganizes documentation/history. It retains the separator-direction policy introduced in 0.18.593. Database schema **2** and configuration version **1** are unchanged; no migration or live appsettings.json change is required.
+
+The [.NET lifecycle finding](README.md#runtime-support-status) is a separate release-readiness item; this maintenance build retains the existing target framework.
+
+## MOVEit UNC file-notification defect
+
+> **MOVEit Automation 2025.1.13 and affected 2026.x builds:** A defect introduced in these MOVEit versions prevents UNC File Notifications from firing when a task's relative UNC **Folder** value begins with `/` or `\`. This is a **MOVEit Automation defect, not a MAUI defect**. A hotfix is available from Progress Support, and the correction is scheduled for the **January 2027 MOVEit Automation Service Packs**.
+
+This advisory reflects Progress Support information supplied to the MAUI project in December 2026. Obtain the hotfix for the installed MOVEit build and follow Progress's installation instructions; verify the final January service-pack release notes when available.
+
+For example, `Inbound\Daily` has no leading separator; `/Inbound/Daily` and `\Inbound\Daily` have one. The condition concerns the **relative Folder field**, not the Host's **Resource UNC** (`\\server\share`), whose leading UNC designator must remain intact. Successful browsing or **Run Now** does not establish that arrival notifications work: test an actual new-file arrival without manually running the task.
+
+MAUI's folder separator policy changes direction (`\` for UNC, `/` for supported remote Hosts); it deliberately preserves leading separators and is **not** the vendor hotfix. Upgrading MAUI alone does not resolve this MOVEit defect, and this maintenance release does not automatically strip or bulk rewrite folders.
 
 ## Before upgrading
 
@@ -277,4 +289,5 @@ For a release that changes database or configuration shape:
 Database schema 2 adds persisted Reporting API shares through the cumulative 1-to-2 migration. Configuration version is 1. Add future database migrations when persistent storage changes require them. The upgrade framework intentionally allows application releases to advance independently from schema/configuration versions when persistent configuration/database shape does not change.
 
 RC3 feedback changes require no database/configuration migration. Toasts now stay in an open modal, including labelled page-origin notices, and signed-in messages feed the existing application log. Verify the normal log-retention policy and the five-row import preview after deployment; import batch/page limits are unchanged.
+
 
