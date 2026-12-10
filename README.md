@@ -10,6 +10,8 @@ MAUI is a web administration interface for on-premises MOVEit Automation. MOVEit
 
 > **Release Candidate 3:** This is pre-release software. It may contain bugs, regressions or incomplete behavior, including differences between MOVEit builds. Evaluate it in a controlled environment, preserve backups and validate the workflows you need before production use. Automated tests do not replace live MOVEit acceptance testing.
 
+IMPORTANT: MAUI RC3 currently supports MOVEit Automation 2025.x and 2026.0. The newly released 2026.1 is being reviewed and support will be added in RC4 sometime in January 2027.
+
 **On this page:** [Quick Start](#quick-start-with-visual-studio) · [Requirements](#requirements-and-compatibility) · [Capabilities](#main-capabilities) · [Editors and experimental features](#editors-and-experimental-features) · [Access and safeguards](#access-and-editing-safeguards) · [Getting started](#getting-started) · [Administration](#administration-and-maintenance) · [Limitations](#known-limitations) · [Documentation and project information](#documentation-project-origin-and-license).
 
 ## Quick Start with Visual Studio
